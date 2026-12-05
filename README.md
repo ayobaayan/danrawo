@@ -19,6 +19,7 @@ public/              the website (plain HTML, no build step)
   signin.html        sign-in page (the only page served before sign-in)
   admin.html         Reporters & admins
   _headers, robots.txt
+  manifest.webmanifest, sw.js, offline.html, icons/   lets phones install it as an app
 functions/
   _middleware.js     checks sign-in before serving any page
   api/[[path]].js    every /api/* request goes to lib/router.js
@@ -78,6 +79,14 @@ Add `DEV_SHOW_LINK` = `1` to the **Preview** environment only. The sign-in page 
 3. Tap **Copy WhatsApp invite** and send it to them.
 
 ---
+
+## Putting Dánrawò on a phone as an app
+
+Open danrawo.ibileworld.com and sign in first, then:
+- **Android (Chrome):** ⋮ menu → **Add to home screen** → **Install**. The app shares Chrome's sign-in, so there's no need to sign in again.
+- **iPhone (Safari):** Share button → **Add to Home Screen** → **Add**. An iPhone keeps the app's sign-in separate from Safari, so sign in once more inside the app. Email links open in Safari, so in the app use **Continue with Google**, or ask for an email and type the **6-digit code** from it.
+
+The app never stores the quiz on the phone (it holds the answers): it needs data to open, and shows a "No connection" page without it.
 
 ## Week to week
 

@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Dánrawò · Sign in</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dánrawò">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@800&family=Noto+Sans:wght@400;600;800&display=swap">
 <style>
@@ -28,11 +36,13 @@ h1{font-size:30px;line-height:1.1;margin:0 0 4px;letter-spacing:-.02em}
 label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
 input{display:block;width:100%;margin:4px 0 12px;font-size:16px;padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:48px}
 .err{color:var(--redt);font-weight:600;margin:0 0 14px}
+#c{margin-top:18px}#code{font-size:24px;letter-spacing:.3em;font-weight:700}
 .done{background:var(--soft);border-radius:14px;padding:18px}
 .done>b{display:block;font-size:20px;margin-bottom:4px}
 .note{font-size:13px;color:var(--mute);margin-top:22px}
 a{color:var(--redt)}
 </style>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
 </head>
 <body>
 <div class="wrap"><main class="card">
@@ -65,19 +75,31 @@ function form(error, email) {
   <form id="f"><label for="em">Email</label><input id="em" type="email" inputmode="email" autocomplete="email" required value="${esc(email || "")}">
   <button class="btn dark">Email me a sign-in link</button></form>`;
 }
-function sent(email, devLink) {
-  v.innerHTML = `<div class="done"><b>Check your email</b>We sent a sign-in link to <strong>${esc(email)}</strong>. Open it on this phone. It works once, for 30 minutes.
-  ${devLink ? `<p><b>Test mode:</b> <a href="${esc(devLink)}">open the sign-in link</a></p>` : ""}</div>
+function sent(email, devLink, devCode, error) {
+  v.innerHTML = `<div class="done"><b>Check your email</b>We sent a sign-in link and a 6-digit code to <strong>${esc(email)}</strong>. Tap the link, or type the code here. They work once, for 30 minutes.
+  ${devLink ? `<p><b>Test mode:</b> <a href="${esc(devLink)}">open the sign-in link</a> · code ${esc(devCode)}</p>` : ""}</div>
+  <form id="c" data-email="${esc(email)}"><label for="code">Code from the email</label>
+  ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}
+  <input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required>
+  <button class="btn dark">Sign in</button></form>
   <p><a href="/signin" id="again">Use a different email</a></p>`;
+  if (!devLink) document.getElementById("code").focus();
 }
 v.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (e.target.id === "c") {
+    const email = e.target.dataset.email, b = e.target.querySelector("button");
+    b.disabled = true; b.textContent = "Signing in…";
+    const r = await api("/api/auth/code", { email, code: document.getElementById("code").value });
+    if (r.ok) return location.replace("/");
+    return sent(email, "", "", r.message || "That code didn't work. Please try again.");
+  }
   const email = document.getElementById("em").value.trim();
   const b = v.querySelector("form button");
   b.disabled = true; b.textContent = "Sending…";
   const r = await api("/api/auth/email", { email });
   if (!r.ok) return form(r.message || "Something went wrong. Please try again.", email);
-  sent(email, r.devLink);
+  sent(email, r.devLink, r.devCode);
 });
 (async () => {
   const token = q.get("token");

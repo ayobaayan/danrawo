@@ -3,7 +3,13 @@
 // pages hold no secrets and all data comes through /api).
 import { currentUser, isAdmin } from "../lib/auth.js";
 
-const OPEN = new Set(["/signin", "/signin.html", "/robots.txt", "/favicon.ico", "/favicon.svg"]);
+// Served to everyone: the sign-in page, and the app-install files (manifest, icons,
+// background script, offline page). None of them hold quiz content.
+const OPEN = new Set([
+  "/signin", "/signin.html", "/robots.txt", "/favicon.ico", "/favicon.svg",
+  "/manifest.webmanifest", "/sw.js", "/offline", "/offline.html",
+]);
+const isOpen = (path) => OPEN.has(path) || /^\/icons\/[\w.-]+\.png$/.test(path);
 
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
@@ -13,7 +19,7 @@ export async function onRequest({ request, env, next }) {
   if (!env.DB) return new Response("Dánrawò isn't connected to its database yet (D1 binding DB).", { status: 503 });
   const user = await currentUser(request, env);
 
-  if (OPEN.has(path)) {
+  if (isOpen(path)) {
     // Already signed in and not following an email link: go straight to the quiz.
     if (user && path.startsWith("/signin") && !url.searchParams.has("token")) return go("/", user);
     return next();
