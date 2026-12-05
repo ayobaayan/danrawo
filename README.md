@@ -1,11 +1,90 @@
-# Dánrawò
+# Dánrawò · danrawo.ibileworld.com
 
-Irinkerindo's reporter-only phone app for the Paríẹ̀ 1K and Kájúẹ̀ 3K street quiz.
+Irinkerindo's phone app for the **Paríẹ̀ 1K** and **Kájúẹ̀ 3K** street quiz. Only reporters an admin has added can open it.
 
-It is a single static page (`index.html`) with no build step. Hosted on Cloudflare Pages:
+Sign-in works the same way as **Kíláàsì LMS**, with reporters in the place of teachers and no family/parent accounts:
 
-- Framework preset: None
-- Build command: (leave empty)
-- Build output directory: `/`
+- **Reporters** sign in with **Continue with Google** or a **one-time email link** (no passwords). Once signed in, they **stay signed in** on that phone: sessions last a year and renew whenever the app is used.
+- **Admins** add reporters (and other admins) at **`/admin`** → *Reporters & admins*, and can **Deactivate / Reactivate** anyone. Deactivating signs them out at once; nothing is deleted.
+- People in **`ADMIN_EMAILS`** are always admins and can't be locked out.
+- Anyone not on the list gets "This email isn't on the Dánrawò reporters list" and never sees the quiz. The quiz page holds the answers, so a middleware checks sign-in before serving any page.
 
-Plays are saved in each reporter's browser only. Reporters send the "Copy report for WhatsApp" summary to the producer after each shoot day.
+Plays are still saved on each reporter's phone. Reporters send the **Copy report for WhatsApp** summary to the producer after each shoot day.
+
+## What's in here
+
+```
+public/              the website (plain HTML, no build step)
+  index.html         the quiz app
+  signin.html        sign-in page (the only page served before sign-in)
+  admin.html         Reporters & admins
+  _headers, robots.txt
+functions/
+  _middleware.js     checks sign-in before serving any page
+  api/[[path]].js    every /api/* request goes to lib/router.js
+lib/                 the server code (same layout as Kíláàsì)
+  router.js          list of all API addresses
+  auth.js            email sign-in links, Google sign-in, sessions
+  admin.js           reporters & admins, deactivate/reactivate
+  email.js           sign-in emails (via Resend)
+  util.js            small helpers
+schema.sql           database tables (run once)
+```
+
+Costs: Cloudflare free plan (Pages + D1) and Resend free plan (3,000 emails/month).
+
+---
+
+## Setting it up (once)
+
+The `danrawo` Pages project already exists and is connected to the `ayobaayan/danrawo` GitHub repository.
+
+### 1. Database (Cloudflare D1)
+1. dash.cloudflare.com → **Storage & Databases → D1 → Create** → name it `danrawo`.
+2. Open it → **Console** → paste the whole of `schema.sql` → **Execute**.
+
+### 2. Pages settings
+In **Workers & Pages → danrawo**:
+1. **Settings → Build** → **Build output directory**: change `/` to **`public`**.
+2. **Settings → Bindings → Add → D1 database**: variable name `DB`, database `danrawo`.
+3. **Settings → Variables and Secrets** (Production):
+
+| Name | Type | Value |
+|---|---|---|
+| `ADMIN_EMAILS` | Text | the email(s) of the people who manage reporters, comma-separated |
+| `APP_URL` | Text | `https://danrawo.ibileworld.com` |
+| `EMAIL_FROM` | Text | `Dánrawò <danrawo@ibileworld.com>` |
+| `RESEND_API_KEY` | Secret | the same Resend key Kíláàsì uses works (ibileworld.com is already verified) |
+| `GOOGLE_CLIENT_ID` | Text | step 3 |
+| `GOOGLE_CLIENT_SECRET` | Secret | step 3 |
+
+4. **Deployments → Retry deployment**: bindings and settings only apply to deploys made after you add them.
+
+Until the database is connected, the site shows "Dánrawò isn't connected to its database yet" instead of the quiz.
+
+### 3. "Continue with Google" (optional; email links work without it)
+The easiest way is to reuse Kíláàsì's Google client. In console.cloud.google.com → **APIs & Services → Credentials** → open Kíláàsì's **OAuth client ID** and add:
+- Authorised JavaScript origins: `https://danrawo.ibileworld.com`
+- Authorised redirect URIs: `https://danrawo.ibileworld.com/api/auth/google/callback`
+
+Then copy the same Client ID and Client secret into the Dánrawò settings above.
+
+### 4. Test before email is set up (optional)
+Add `DEV_SHOW_LINK` = `1` to the **Preview** environment only. The sign-in page then shows the link on screen instead of emailing it. **Never set this in Production**: anyone on the list could be signed in by anyone.
+
+### 5. First sign-in
+1. Go to danrawo.ibileworld.com and sign in with an `ADMIN_EMAILS` address.
+2. Tap **Manage reporters** (or go to `/admin`). Add each reporter's name and the email they'll sign in with (their Gmail, if they'll use Google).
+3. Tap **Copy WhatsApp invite** and send it to them.
+
+---
+
+## Week to week
+
+- **New reporter**: `/admin` → add them → Copy WhatsApp invite.
+- **A reporter leaves or loses their phone**: `/admin` → **Deactivate**. They're signed out of every phone at once. **Reactivate** lets them back in.
+- **New quiz cards** come from the producer and are added in the app under **Question cards**.
+
+## Local testing
+
+`wrangler pages dev` needs a test `wrangler.toml` with a D1 binding (`DB`), `ADMIN_EMAILS` and `DEV_SHOW_LINK = "1"`. Keep it out of this repository, like Kíláàsì, so the dashboard settings stay in charge.

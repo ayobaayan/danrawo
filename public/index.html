@@ -61,6 +61,7 @@ input,select,textarea{display:block;width:100%;margin-top:4px;font-size:16px;pad
 .primary{background:var(--ink);color:var(--bg)}
 .redb{background:var(--red);color:#fff}
 .note{font-size:13px;color:var(--mute);margin-top:22px}
+.acct{display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute);padding:8px 0 0}.acct b{color:var(--ink)}.acct a{color:var(--redt);font-weight:600}.acct button{min-height:36px;padding:4px 12px;font-size:14px;margin-left:auto}
 /* play screen */
 .stage{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:5}
 .stage .wrap{min-height:100%;display:flex;flex-direction:column;gap:14px;padding-top:12px}
@@ -126,6 +127,7 @@ st.log=[{t:h(10,12),city:'Ìbàdàn',loc:'Bodija market',game:'p',card:'p1',mark
 {t:h(10,40),city:'Ìbàdàn',loc:'Dugbe',game:'k',card:'k1',marks:['y','n','n'],out:'lose',paid:0,note:'Okada rider. Funny answer at Q2',sample:1},
 {t:h(11,5),city:'Ìbàdàn',loc:'Dugbe',game:'p',card:'p2',marks:['c'],out:'check',paid:0,note:'Said an Ẹ̀gbá version',sample:1}]}
 let ui={view:'home',play:null,addK:false};
+let me=null;
 const save=()=>{try{localStorage.setItem(K,JSON.stringify({rep:st.rep,city:st.city,loc:st.loc,float:st.float,cards:st.cards,log:st.log}))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const naira=n=>'₦'+Number(n||0).toLocaleString('en-NG');
@@ -153,6 +155,7 @@ const m=month(),paid=paidMonth(),left=st.float-paid,pend=m.filter(l=>l.out==='ch
 const list=st.log.slice().sort((a,b)=>b.t-a.t).slice(0,30);
 return `<div class="wrap">
 <header><div class="mark">ìrìnkè<b>rindò</b></div><div class="sub">Dánrawò<small>Paríẹ̀ 1K & Kájúẹ̀ 3K · for reporters only</small></div></header>
+${me?`<div class="acct"><span>Signed in as <b>${esc(me.name||me.email)}</b></span>${me.admin?'<a href="/admin">Manage reporters</a>':''}<button id="signout">Sign out</button></div>`:''}
 <h1>Pick the game the respondent chose</h1>
 <div class="who"><div><label for="rep">Reporter</label><input id="rep" value="${esc(st.rep)}" placeholder="Your name" autocomplete="name"></div>
 <div><label for="city">City</label><input id="city" value="${esc(st.city)}" placeholder="e.g. Ìbàdàn" list="cities" autocomplete="off"><datalist id="cities">${uniq([...CITIES,...st.log.map(l=>l.city)]).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
@@ -252,6 +255,7 @@ if(d.ok||d.nok){const l=st.log.find(l=>l.t===+(d.ok||d.nok));if(d.ok){l.out='win
 if(d.rm){const[g,id]=d.rm.split(':');st.cards[g]=st.cards[g].filter(c=>c.id!==id);save();return render()}
 if(d.m){p.marks[p.i]=d.m;if(p.game==='k'&&p.i<2){p.i++;p.peek=false}else p.step='result';return render()}
 switch(b.id){
+case'signout':b.disabled=true;try{await fetch('/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(err){}location.replace('/signin');break;
 case'copy':try{await navigator.clipboard.writeText(report());toast('Report copied. Paste it in the WhatsApp group')}catch(err){toast('Copy was blocked. Long-press to copy instead')}break;
 case'cards':ui.view='cards';render();scrollTo(0,0);break;
 case'back':ui.view='home';render();break;
@@ -266,7 +270,8 @@ case'redo':p.marks.pop();p.step='q';p.i=p.marks.length;p.peek=false;render();bre
 case'savep':{const o=outcome(p.game,p.marks);st.log.push({t:Date.now(),city:st.city.trim(),loc:st.loc.trim(),game:p.game,card:p.card,marks:p.marks,out:o,paid:o==='win'?GAME[p.game].prize:0,note:p.note.trim()});save();ui.play=null;ui.view='home';render();scrollTo(0,0);toast(o==='win'?'Saved. Well done!':'Play saved')}break}});
 
 window.claude?.hot?.snapshot?.(()=>({ui:JSON.parse(JSON.stringify(ui))}));
-const start=(data)=>{if(data&&data.ui)ui=Object.assign(ui,data.ui);render()};
+const start=(data)=>{if(data&&data.ui)ui=Object.assign(ui,data.ui);render();
+fetch('/api/me').then(r=>r.json()).then(r=>{if(!r.user)return;me=r.user;if(!st.rep&&me.name){st.rep=me.name;save()}if(ui.view==='home')render()}).catch(()=>{})};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

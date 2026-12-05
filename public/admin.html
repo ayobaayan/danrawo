@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dánrawò · Reporters & admins</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@800&family=Noto+Sans:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0a0a);--ink:light-dark(#000,#fff);--soft:light-dark(#f4f1f1,#1b1818);--line:light-dark(#dcd6d6,#353030);--mute:light-dark(#5b5454,#b3abab);--red:#FF3131;--redt:light-dark(#c8101a,#ff6b6b);--ok:light-dark(#0a7a3d,#4fd68b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:600;background:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.5;cursor:wait}
+.primary{background:var(--ink);color:var(--bg)}
+.wrap{max-width:880px;margin:0 auto;padding:16px max(16px,4vw) 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:3px solid var(--ink)}
+.mark{font:800 30px/.82 "League Spartan",sans-serif;letter-spacing:-.03em}.mark b{display:block;color:var(--red);padding-left:.45em}
+a{color:var(--redt);font-weight:600}
+h1{font-size:clamp(30px,6vw,40px);line-height:1.05;margin:22px 0 4px;letter-spacing:-.02em}
+.sub{margin:0;color:var(--mute)}
+.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto auto;gap:10px;align-items:end;background:var(--soft);padding:16px;border-radius:16px;margin-top:18px}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+input,select{display:block;width:100%;margin-top:4px;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:46px}
+.err{color:var(--redt);font-weight:600;min-height:1.5em;margin:10px 0 0}
+.banner{margin-top:6px;padding:14px 16px;border-radius:12px;background:var(--soft)}
+.banner p{margin:0 0 10px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.status span{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--soft)}
+.status span.off{background:#ffd84a;color:#000}
+ul{list-style:none;padding:0;margin:18px 0 0;border-top:1px solid var(--line)}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+li.off .who{opacity:.6}
+.who b{display:block}.who small{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.tag{font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--line)}
+.tag.adm{background:var(--ink);color:var(--bg)}.tag.off{background:var(--red);color:#fff}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.acts button{min-height:36px;padding:6px 12px;font-size:14px}
+.danger{color:var(--redt)}
+.empty{color:var(--mute);padding:16px 0;display:block}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;transition:opacity .3s}
+@media(max-width:700px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add .em{grid-column:1/-1;grid-row:2}.add button{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="mark">ìrìnkè<b>rindò</b></div><a href="/">Back to Dánrawò</a></header>
+<h1>Reporters & admins</h1>
+<p class="sub">Only people on this list can sign in. Reporters use the quiz; admins can also manage this list.</p>
+<div class="status" id="status"></div>
+<form class="add" id="add">
+  <div><label for="nm">Name</label><input id="nm" maxlength="100" autocomplete="off"></div>
+  <div class="em"><label for="em">Email they'll sign in with</label><input id="em" type="email" required autocomplete="off"></div>
+  <div><label for="role">Role</label><select id="role"><option value="reporter">Reporter</option><option value="admin">Admin</option></select></div>
+  <button class="primary">Add</button>
+</form>
+<p class="err" id="e" role="alert"></p>
+<div id="banner"></div>
+<ul id="list"><li><span class="empty">Loading…</span></li></ul>
+</div>
+<div class="toast" id="toast" style="opacity:0" aria-live="polite"></div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const when = (t) => t ? new Date(t.replace(" ", "T") + "Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+let data = null;
+function toast(m) { const t = $("toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.opacity = 0), 2200); }
+async function api(method, path, body) {
+  try {
+    const r = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 401) { location.replace("/signin"); return { ok: false }; }
+    return await r.json();
+  } catch (e) { return { ok: false, message: "No connection." }; }
+}
+function invite(email, name) {
+  return `Ẹ n lẹ́${name ? " " + name : ""}! You've been added to Dánrawò, Irinkerindo's street quiz app. Open ${location.origin} on your phone and sign in with ${email} (Continue with Google, or get a sign-in link by email). You'll stay signed in after that.`;
+}
+async function load() {
+  const r = await api("GET", "/api/admin/staff");
+  if (!r.ok) { $("e").textContent = r.message || "Couldn't load the list."; return; }
+  data = r; draw();
+}
+function draw() {
+  $("status").innerHTML = `<span class="${data.email_on ? "" : "off"}">Email links: ${data.email_on ? "on" : "off (set RESEND_API_KEY)"}</span><span class="${data.google_on ? "" : "off"}">Google sign-in: ${data.google_on ? "on" : "off"}</span>`;
+  const boot = data.bootstrap_admins || [];
+  const rows = data.staff.slice();
+  for (const e of boot) if (!rows.some((u) => u.email === e)) rows.push({ email: e, name: "", role: "admin", active: 1, last_login: null, boot: true });
+  $("list").innerHTML = rows.length ? rows.map((u) => {
+    const always = boot.includes(u.email);
+    const off = !u.active;
+    return `<li class="${off ? "off" : ""}"><span class="who"><b>${esc(u.name || u.email)}</b><small>${esc(u.email)}${u.last_login ? " · last signed in " + when(u.last_login) : " · hasn't signed in yet"}${always ? " · in ADMIN_EMAILS" : ""}</small></span>
+    <span class="tag ${off ? "off" : u.role === "admin" ? "adm" : ""}">${off ? "Deactivated" : u.role === "admin" ? "Admin" : "Reporter"}</span>
+    <span class="acts">${off
+      ? `<button data-a="on" data-e="${esc(u.email)}">Reactivate</button>`
+      : `<button data-a="copy" data-e="${esc(u.email)}" data-n="${esc(u.name)}">Copy WhatsApp invite</button>${always ? "" : `<button data-a="role" data-e="${esc(u.email)}" data-n="${esc(u.name)}" data-r="${u.role === "admin" ? "reporter" : "admin"}">${u.role === "admin" ? "Make reporter" : "Make admin"}</button><button class="danger" data-a="off" data-e="${esc(u.email)}">Deactivate</button>`}`}</span></li>`;
+  }).join("") : `<li><span class="empty">No reporters yet. Add the first one above.</span></li>`;
+}
+$("add").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const b = e.target.querySelector("button"), email = $("em").value.trim(), name = $("nm").value.trim();
+  $("e").textContent = ""; b.disabled = true;
+  const r = await api("POST", "/api/admin/staff", { email, name, role: $("role").value });
+  b.disabled = false;
+  if (!r.ok) { $("e").textContent = r.message || "Couldn't add them."; return; }
+  $("nm").value = ""; $("em").value = ""; $("role").value = "reporter";
+  $("banner").innerHTML = `<div class="banner"><p><b>${esc(name || email)}</b> can now sign in. Send them the link:</p><button class="primary" data-a="copy" data-e="${esc(email)}" data-n="${esc(name)}">Copy WhatsApp invite</button></div>`;
+  load();
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const a = b.dataset.a, email = b.dataset.e;
+  $("e").textContent = "";
+  if (a === "copy") {
+    try { await navigator.clipboard.writeText(invite(email, b.dataset.n)); toast("Invite copied. Paste it in WhatsApp"); }
+    catch (err) { $("e").textContent = invite(email, b.dataset.n); }
+    return;
+  }
+  if (a === "off" && !confirm(`Deactivate ${email}?\n\nThey'll be signed out straight away and won't be able to sign in. Nothing is deleted, and you can reactivate them any time.`)) return;
+  b.disabled = true;
+  const r = a === "role"
+    ? await api("POST", "/api/admin/staff", { email, name: b.dataset.n, role: b.dataset.r })
+    : await api("POST", "/api/admin/access", { email, active: a === "on" });
+  b.disabled = false;
+  if (!r.ok) { $("e").textContent = r.message || "That didn't work."; return; }
+  toast(a === "off" ? "Deactivated ✓" : a === "on" ? "Reactivated ✓" : "Role changed ✓");
+  load();
+});
+load();
+}
+</script>
+</body>
+</html>
