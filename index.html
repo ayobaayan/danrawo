@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dánrawò</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@800&family=Noto+Sans:wght@400;600;800&display=swap">
+<style>
+/* VOICE work tool for street reporters, used one-handed on a phone, outdoors, mid-shoot
+   IDEA the producer's printed cue card: a bold black-and-red card the reporter reads from, with a stopwatch
+   PICTURE the live card itself: question huge, 10-second ring, answer tucked under a flap
+   COLOUR Irinkerindo brand: white ground, black ink, red #FF3131 for Kájúẹ̀ and the clock; night is black
+   TYPE League Spartan for the wordmark, Noto Sans (full Yoruba tone marks) for everything else
+   LAYOUT one phone column; at 720px+ the two game tiles sit side by side, plays list below */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0a0a);--ink:light-dark(#000,#fff);--soft:light-dark(#f4f1f1,#1b1818);--line:light-dark(#dcd6d6,#353030);--mute:light-dark(#5b5454,#b3abab);--red:#FF3131;--redt:light-dark(#c8101a,#ff6b6b);--ok:light-dark(#0a7a3d,#4fd68b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:600;background:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.wrap{max-width:880px;margin:0 auto;padding:16px max(16px,4vw) 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:3px solid var(--ink)}
+.mark{font:800 30px/.82 "League Spartan",sans-serif;letter-spacing:-.03em}
+.mark b{display:block;color:var(--red);font-weight:800;padding-left:.45em}
+.sub{font-weight:800;font-size:15px}.sub small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:22px 0 6px;text-wrap:balance}
+h2{font-size:20px;margin:28px 0 10px}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5em),1fr));gap:10px;margin:14px 0 4px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+input,select,textarea{display:block;width:100%;margin-top:4px;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:16px}
+.game{text-align:left;padding:20px;border-radius:18px;display:grid;gap:6px;min-height:200px;align-content:start;color:#fff;background:#000;position:relative;overflow:hidden}
+:root[data-theme=dark] .game.p{outline:2px solid #fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .game.p{outline:2px solid #fff}}
+.game.k{background:var(--red)}
+.game .nm{font-size:clamp(34px,8vw,46px);font-weight:800;line-height:1;letter-spacing:-.02em}
+.game .nm span{font-size:.55em;margin-left:6px;opacity:.85}
+.game .gl{font-size:15px;opacity:.9}
+.game .rl{font-size:15px;font-weight:600}
+.game .fr{margin-top:auto;font-size:13px;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:99px;justify-self:start}
+.game .prize{position:absolute;right:16px;top:16px;font-weight:800;font-size:22px;white-space:nowrap}
+.float{background:var(--soft);border-radius:16px;padding:16px;margin-top:12px;display:grid;gap:8px}
+.frow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:600}
+.fbar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.fbar i{display:block;height:100%;background:var(--red)}
+.fnum{white-space:nowrap}
+.plays{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.plays li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.plays .tm{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;white-space:nowrap}
+.plays .q{font-size:15px}.plays .q small{display:block;color:var(--mute);font-size:13px}
+.plays .acts{grid-column:2/-1;display:flex;gap:8px;flex-wrap:wrap}
+.plays .acts button{min-height:36px;padding:6px 12px;font-size:14px}
+.tag{font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.tag.win{background:var(--ok);color:var(--bg)}.tag.lose{background:var(--line)}.tag.check{background:#ffd84a;color:#000}
+.empty{color:var(--mute);padding:14px 0}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.primary{background:var(--ink);color:var(--bg)}
+.redb{background:var(--red);color:#fff}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+/* play screen */
+.stage{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:5}
+.stage .wrap{min-height:100%;display:flex;flex-direction:column;gap:14px;padding-top:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-weight:800;padding:6px 14px;border-radius:99px;color:#fff;background:#000}.pill.k{background:var(--red)}
+.steps{display:flex;gap:6px}.steps i{width:30px;height:8px;border-radius:4px;background:var(--line)}.steps i.on{background:var(--ink)}.steps i.y{background:var(--ok)}.steps i.n{background:var(--red)}.steps i.c{background:#ffd84a}
+.card{border:3px solid var(--ink);border-radius:20px;padding:clamp(18px,4vw,32px);display:grid;gap:16px}
+.card .lab{font-size:14px;font-weight:600;color:var(--mute)}
+.card .qq{font-size:clamp(26px,6.5vw,44px);font-weight:800;line-height:1.15;letter-spacing:-.01em}
+.flap{border-radius:14px;background:var(--soft);padding:12px 14px}
+.flap button{width:100%;text-align:left;background:none;padding:4px 0;min-height:36px}
+.flap .ans{font-size:22px;font-weight:800;color:var(--redt)}
+.clock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.ring{width:118px;height:118px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-variant-numeric:tabular-nums}
+.ring.done b{color:var(--redt)}
+.marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.marks button{min-height:64px;font-size:17px}
+.yes{background:var(--ok);color:var(--bg)}.no{background:var(--ink);color:var(--bg)}.chk{background:#ffd84a;color:#000}
+.checks{display:grid;gap:10px}
+.checks label{display:flex;gap:12px;align-items:center;font-size:17px;color:var(--ink);font-weight:600;background:var(--soft);padding:14px;border-radius:12px;cursor:pointer}
+.checks input{width:26px;height:26px;min-height:0;margin:0;flex:none;accent-color:var(--red)}
+.result{border-radius:20px;padding:clamp(22px,5vw,40px);display:grid;gap:10px;color:#fff;background:#000}
+.result.win{background:var(--ok);color:var(--bg)}.result.check{background:#ffd84a;color:#000}
+.result .big{font-size:clamp(44px,12vw,80px);font-weight:800;line-height:1}
+.result p{margin:0;font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 160px}
+.cardlist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.cardlist li{background:var(--soft);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+.cardlist small{color:var(--mute)}
+.addform{display:grid;gap:10px;background:var(--soft);padding:14px;border-radius:14px;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;z-index:9;transition:opacity .3s}
+@media(max-width:600px){.clock{grid-template-columns:1fr;justify-items:center}.who{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.who>div:last-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" style="opacity:0" aria-live="polite"></div>
+<script>
+{
+const CITIES=['Lagos','Ìbàdàn','Òṣogbo'];
+const STARTER={
+p:[
+{id:'p1',q:'Àgbà kì í wà lọ́jà…',a:'…kí orí ọmọ tuntun wọ́'},
+{id:'p2',q:'Ilé ọba tó jó…',a:'…ẹwà ló bù kún un'},
+{id:'p3',q:'Bí ọmọdé bá mọ ọwọ́ wẹ̀…',a:'…á bá àgbà jẹun'},
+{id:'p4',q:'Ọ̀rọ̀ púpọ̀…',a:'…kò kún agbọ̀n'},
+{id:'p5',q:'Ilé là ń wò…',a:'…ká tó sọ ọmọ lórúkọ'}],
+k:[
+{id:'k1',qs:[{q:'What is 20 in Yoruba?',a:'ogún'},{q:'What is Tuesday?',a:'Ìṣẹ́gun'},{q:"What is 'grandmother'?",a:'ìyá ìyá / ìyá àgbà'}]},
+{id:'k2',qs:[{q:'What is 10?',a:'ẹ̀wá'},{q:'What is Sunday?',a:'Àìkú'},{q:'Finish: Ọ̀nà kan…',a:'…ò wọjà'}]},
+{id:'k3',qs:[{q:'What is 50?',a:'àádọ́ta'},{q:'What is Friday?',a:'Ẹtì'},{q:'What does "Olúwaṣeun" mean?',a:'God has done it / thanks be to God'}]},
+{id:'k4',qs:[{q:'What is 30?',a:'ọgbọ̀n'},{q:'What is Saturday?',a:'Àbámẹ́ta'},{q:'Finish: Ìgbà kan ń lọ…',a:'…ìgbà kan ń bọ̀'}]},
+{id:'k5',qs:[{q:'What is 40?',a:'ogójì'},{q:'What is Monday?',a:'Ajé'},{q:'What does the name "Ayọ̀délé" mean?',a:'joy has come home'}]}]};
+const GAME={p:{name:'Paríẹ̀',prize:1000,gloss:'"Finish it"',rule:'Finish the proverb in 60 seconds'},k:{name:'Kájúẹ̀',prize:3000,gloss:'"Can you handle it?"',rule:'3 questions, 60 seconds each. Get 2 right'}};
+const K='irk-quiz-v1';
+const load=()=>{try{return JSON.parse(localStorage.getItem(K))||null}catch(e){return null}};
+const st=Object.assign({rep:'',city:'Ìbàdàn',loc:'',float:10000,cards:JSON.parse(JSON.stringify(STARTER)),log:null},load()||{});
+if(!st.log){const d=new Date(),h=(x,m)=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),x,m).getTime();
+st.log=[{t:h(10,12),city:'Ìbàdàn',loc:'Bodija market',game:'p',card:'p1',marks:['y'],out:'win',paid:1000,note:'Trader',sample:1},
+{t:h(10,40),city:'Ìbàdàn',loc:'Dugbe',game:'k',card:'k1',marks:['y','n','n'],out:'lose',paid:0,note:'Okada rider. Funny answer at Q2',sample:1},
+{t:h(11,5),city:'Ìbàdàn',loc:'Dugbe',game:'p',card:'p2',marks:['c'],out:'check',paid:0,note:'Said an Ẹ̀gbá version',sample:1}]}
+let ui={view:'home',play:null,addK:false};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify({rep:st.rep,city:st.city,loc:st.loc,float:st.float,cards:st.cards,log:st.log}))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const naira=n=>'₦'+Number(n||0).toLocaleString('en-NG');
+const mkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)};
+const NOW=()=>mkey(Date.now());
+const month=()=>st.log.filter(l=>mkey(l.t)===NOW());
+const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const usedHere=(id)=>month().some(l=>norm(l.city)===norm(st.city)&&l.card===id);
+const here=()=>esc(st.city.trim()||'this city');
+const where=l=>(l.loc?l.loc+', ':'')+(l.city||'');
+const uniq=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))];
+const fresh=g=>st.cards[g].filter(c=>!usedHere(c.id));
+const cardById=(g,id)=>st.cards[g].find(c=>c.id===id);
+const label=(g,id)=>{const c=cardById(g,id);if(!c)return'(deleted card)';return g==='p'?c.q:c.qs.map(x=>x.a).join(' · ')};
+const paidMonth=()=>month().reduce((s,l)=>s+(l.paid||0),0);
+const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.opacity=0,2200)};
+const outcome=(g,m)=>{const y=m.filter(x=>x==='y').length,c=m.filter(x=>x==='c').length;
+if(g==='p')return m[0]==='y'?'win':m[0]==='c'?'check':'lose';
+return y>=2?'win':y+c>=2?'check':'lose'};
+const OUT={win:'Won',lose:'No win',check:"We'll check"};
+const app=document.getElementById('app');
+
+function home(){
+const m=month(),paid=paidMonth(),left=st.float-paid,pend=m.filter(l=>l.out==='check').length;
+const list=st.log.slice().sort((a,b)=>b.t-a.t).slice(0,30);
+return `<div class="wrap">
+<header><div class="mark">ìrìnkè<b>rindò</b></div><div class="sub">Dánrawò<small>Paríẹ̀ 1K & Kájúẹ̀ 3K · for reporters only</small></div></header>
+<h1>Pick the game the respondent chose</h1>
+<div class="who"><div><label for="rep">Reporter</label><input id="rep" value="${esc(st.rep)}" placeholder="Your name" autocomplete="name"></div>
+<div><label for="city">City</label><input id="city" value="${esc(st.city)}" placeholder="e.g. Ìbàdàn" list="cities" autocomplete="off"><datalist id="cities">${uniq([...CITIES,...st.log.map(l=>l.city)]).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+<div><label for="loc">Location</label><input id="loc" value="${esc(st.loc)}" placeholder="Market, park, street" list="places" autocomplete="off"><datalist id="places">${uniq(st.log.map(l=>l.loc)).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div></div>
+<div class="games">${['p','k'].map(g=>{const f=fresh(g).length,n=st.cards[g].length;return `<button class="game ${g}" data-go="${g}">
+<span class="prize">${naira(GAME[g].prize)}</span><span class="nm">${GAME[g].name}<span>${GAME[g].prize/1000}K</span></span>
+<span class="gl">${GAME[g].gloss}</span><span class="rl">${GAME[g].rule}</span>
+<span class="fr">${f} of ${n} cards fresh in ${here()} this month</span></button>`}).join('')}</div>
+<div class="float"><div class="frow"><span>Prize float this month</span><span class="fnum">${naira(paid)} paid · <b>${naira(left)}</b> left</span></div>
+<div class="fbar"><i style="width:${Math.min(100,st.float?paid/st.float*100:0)}%"></i></div>
+<div class="frow" style="font-weight:400;font-size:14px;color:var(--mute)"><span>${m.length} plays · ${(w=>w+(w===1?' winner':' winners'))(m.filter(l=>l.out==='win').length)}${pend?` · ${pend} waiting for producer`:''}</span>
+<label style="display:flex;gap:6px;align-items:center;margin:0">Float ₦<input id="float" type="number" inputmode="numeric" min="0" step="500" value="${st.float}" style="width:110px;margin:0;min-height:36px;padding:4px 8px"></label></div></div>
+${left<GAME.k.prize&&left>=0?`<p style="color:var(--redt);font-weight:600;margin:8px 0 0">Float is low: ask the producer for a top-up before offering Kájúẹ̀.</p>`:''}
+<h2>Plays on this phone</h2>
+${list.length?`<ul class="plays">${list.map(l=>`<li><span class="tm">${new Date(l.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}<br>${new Date(l.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span>
+<span class="q"><b>${GAME[l.game].name}</b> · ${esc(where(l))}${l.sample?' · sample':''}<small>${esc(label(l.game,l.card))}${l.note?' — '+esc(l.note):''}</small></span>
+<span class="tag ${l.out}">${OUT[l.out]}${l.paid?' '+naira(l.paid):''}</span>
+<span class="acts">${l.out==='check'?`<button data-ok="${l.t}">Producer said yes: paid by transfer</button><button data-nok="${l.t}">Producer said no</button>`:''}<button data-del="${l.t}">${ui.del===l.t?'Tap again to delete':'Delete'}</button></span></li>`).join('')}</ul>`:'<p class="empty">No plays yet. Pick a game above when a respondent is ready.</p>'}
+<div class="tools"><button class="primary" id="copy">Copy report for WhatsApp</button><button id="cards">Question cards (${st.cards.p.length+st.cards.k.length})</button>${st.log.some(l=>l.sample)?'<button id="clr">Clear sample plays</button>':''}</div>
+<p class="note">Plays are saved on this phone only, so send the report to the producer at the end of each shoot day. Cards are checked by city: a card used anywhere in a city this month shows as used there. Every naira paid must be on camera. Prizes are for adults (18+) only, one play per person per month.</p>
+</div>`}
+
+function stage(){
+const p=ui.play,g=p.game,G=GAME[g];
+const head=`<div class="top"><span class="pill ${g}">${G.name} ${G.prize/1000}K · ${naira(G.prize)}</span>${p.step==='q'&&g==='k'?`<span class="steps">${[0,1,2].map(i=>`<i class="${p.marks[i]?p.marks[i]:i===p.i?'on':''}"></i>`).join('')}</span>`:''}<button id="quit">Cancel</button></div>`;
+if(p.step==='check'){const items=['Consent clip is recorded: "Bẹ́ẹ̀ni, mo gbà"','Respondent is an adult (18+)','Not a friend, relative or repeat face','Has not played Dánrawò this month'];
+return `<div class="wrap">${head}<h1>Before you play</h1><div class="checks">${items.map((t,i)=>`<label><input type="checkbox" data-ck="${i}"${p.ck[i]?' checked':''}>${t}</label>`).join('')}</div>
+<p style="margin:0;color:var(--mute)">Dialect variants count if the meaning is the same. If you're unsure, say "we'll check" and the producer decides from the footage within 48 hours.</p>
+<button class="redb" id="begin" style="min-height:60px;font-size:19px"${p.ck.every(Boolean)?'':' disabled'}>Start ${G.name}</button></div>`}
+if(p.step==='q'){const c=cardById(g,p.card),qa=g==='p'?c:c.qs[p.i];const f=fresh(g);
+return `<div class="wrap">${head}
+${!f.some(x=>x.id===p.card)?`<p style="margin:0;color:var(--redt);font-weight:600">Every card has already been used in ${here()} this month. Ask the producer for new cards.</p>`:''}
+<div class="card"><span class="lab">${g==='p'?'Read the first half aloud':'Question '+(p.i+1)+' of 3, read aloud'}</span>
+<div class="qq">${esc(qa.q)}</div>
+<div class="flap"><button id="peek" aria-expanded="${p.peek}">${p.peek?'Hide answer':'Show answer (keep it off camera)'}</button>${p.peek?`<div class="ans">${esc(qa.a)}</div>`:''}</div>
+<div class="clock"><div class="ring" id="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--red)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><b id="secs">60</b></div>
+<div class="row"><button class="primary" id="go" style="min-height:56px">Start 60 seconds</button>${p.i===0&&!p.marks.length?`<button id="swap">Use another card</button>`:''}</div></div></div>
+<div class="marks"><button class="yes" data-m="y">Correct</button><button class="no" data-m="n">Wrong</button><button class="chk" data-m="c">We'll check</button></div></div>`}
+const o=outcome(g,p.marks),y=p.marks.filter(x=>x==='y').length;
+const msg={win:`<div class="big">${naira(G.prize)}</div><p><b>Winner!</b> Pay in cash now, on camera, and film the handover and their reaction.</p>`,
+lose:`<div class="big">No win</div><p>Thank them warmly. A funny wrong answer can still be the best Short. Never mock them.</p>`,
+check:`<div class="big">We'll check</div><p>Tell them the producer will decide from the footage within 48 hours. If they win, they're paid by transfer, so take their contact off camera.</p>`}[o];
+return `<div class="wrap">${head}<div class="result ${o}">${msg}${g==='k'?`<p>${y} of 3 correct</p>`:''}</div>
+<div><label for="note">Note for the producer (place, who, anything to check)</label><textarea id="note" rows="2">${esc(p.note)}</textarea></div>
+<div class="row"><button class="primary" id="savep" style="min-height:56px">${o==='win'?'Paid on camera: save play':'Save play'}</button><button id="redo">Change last mark</button></div></div>`}
+
+function cardsView(){
+return `<div class="wrap"><div class="top"><h1 style="margin:8px 0">Question cards</h1><button id="back">Done</button></div>
+<p style="margin:0;color:var(--mute)">Use only cards from the producer. Have a native speaker check wording and tone marks. A ✓ means the card is still fresh in ${here()} this month.</p>
+<h2>Paríẹ̀ 1K: proverbs</h2><ul class="cardlist">${st.cards.p.map(c=>`<li><span>${usedHere(c.id)?'':'✓ '}<b>${esc(c.q)}</b><br><small>${esc(c.a)}</small></span><button data-rm="p:${c.id}">Remove</button></li>`).join('')}</ul>
+<form class="addform" id="addp"><b>Add a Paríẹ̀ card</b><div><label for="pq">First half (reporter reads)</label><input id="pq" required></div><div><label for="pa">Accepted answer</label><input id="pa" required></div><button class="primary">Add card</button></form>
+<h2>Kájúẹ̀ 3K: sets of three</h2><ul class="cardlist">${st.cards.k.map(c=>`<li><span>${usedHere(c.id)?'':'✓ '}${c.qs.map(x=>`<b>${esc(x.q)}</b> <small>(${esc(x.a)})</small>`).join('<br>')}</span><button data-rm="k:${c.id}">Remove</button></li>`).join('')}</ul>
+<form class="addform" id="addk"><b>Add a Kájúẹ̀ set</b>${[1,2,3].map(i=>`<div class="row"><div><label for="kq${i}">Question ${i}</label><input id="kq${i}" required></div><div><label for="ka${i}">Answer ${i}</label><input id="ka${i}" required></div></div>`).join('')}<button class="primary">Add set</button></form>
+<div class="tools"><button id="restore">Put back the starter cards</button></div></div>`}
+
+let timer=null;
+function stopTimer(){if(timer){cancelAnimationFrame(timer.raf);timer=null}}
+let ac=null;
+function beep(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function startTimer(){stopTimer();const t0=performance.now(),L=60000;let last=61;beep(880,.12);
+const tick=()=>{const arc=document.getElementById('arc'),s=document.getElementById('secs'),r=document.getElementById('ring');if(!arc)return stopTimer();
+const left=Math.max(0,L-(performance.now()-t0)),sec=Math.ceil(left/1000);arc.style.strokeDashoffset=326.7*(1-left/L);s.textContent=sec;
+if(sec!==last){last=sec;if(sec<=3&&sec>0)beep(660,.1)}
+if(left<=0){r.classList.add('done');s.textContent='0';beep(330,.7);try{navigator.vibrate&&navigator.vibrate(400)}catch(e){}timer=null;return}
+timer.raf=requestAnimationFrame(tick)};timer={raf:requestAnimationFrame(tick)}}
+
+function render(){stopTimer();app.innerHTML=ui.view==='play'?'<div class="stage">'+stage()+'</div>':ui.view==='cards'?cardsView():home();document.body.style.overflow=ui.view==='play'?'hidden':''}
+function startPlay(g){if(!st.cards[g].length){toast('No cards for this game. Add some first.');return}
+const f=fresh(g);ui.play={game:g,step:'check',ck:[0,0,0,0],card:(f[0]||st.cards[g][0]).id,i:0,marks:[],peek:false,note:''};ui.view='play';render();scrollTo(0,0)}
+function report(){const m=month().slice().sort((a,b)=>a.t-b.t),d=new Date();
+const lines=m.map(l=>`${new Date(l.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} ${new Date(l.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · ${where(l)} · ${GAME[l.game].name} · ${label(l.game,l.card)} · ${OUT[l.out]}${l.paid?' '+naira(l.paid):''}${l.note?' · '+l.note:''}`);
+return `Dánrawò report: ${st.rep||'Reporter'}, ${d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}
+Plays: ${m.length} (Paríẹ̀ ${m.filter(l=>l.game==='p').length}, Kájúẹ̀ ${m.filter(l=>l.game==='k').length})
+Paid: ${naira(paidMonth())} of ${naira(st.float)} float, ${naira(st.float-paidMonth())} left
+Waiting for producer: ${m.filter(l=>l.out==='check').length}
+
+${lines.join('\n')||'No plays yet.'}`}
+
+app.addEventListener('input',e=>{const t=e.target;
+if(t.id==='rep'){st.rep=t.value;save()}
+if(t.id==='city'){st.city=t.value;save()}
+if(t.id==='loc'){st.loc=t.value;save()}
+if(t.id==='float'){st.float=Math.max(0,+t.value||0);save()}
+if(t.id==='note'&&ui.play)ui.play.note=t.value});
+app.addEventListener('change',e=>{const t=e.target;
+if(t.id==='city'){st.city=t.value.trim();save();render()}
+if(t.id==='float')render();
+if(t.dataset.ck!=null){ui.play.ck[+t.dataset.ck]=t.checked?1:0;document.getElementById('begin').disabled=!ui.play.ck.every(Boolean)}});
+app.addEventListener('submit',e=>{e.preventDefault();const id='c'+Date.now(),v=x=>document.getElementById(x).value.trim();
+if(e.target.id==='addp'){st.cards.p.push({id,q:v('pq'),a:v('pa')});toast('Paríẹ̀ card added')}
+if(e.target.id==='addk'){st.cards.k.push({id,qs:[1,2,3].map(i=>({q:v('kq'+i),a:v('ka'+i)}))});toast('Kájúẹ̀ set added')}
+save();render()});
+app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,p=ui.play;
+if(d.go)return startPlay(d.go);
+if(d.del){const t=+d.del;if(ui.del===t){st.log=st.log.filter(l=>l.t!==t);ui.del=null;save();toast('Play deleted')}else{ui.del=t;setTimeout(()=>{if(ui.del===t){ui.del=null;ui.view==='home'&&render()}},4000)}return render()}
+if(d.ok||d.nok){const l=st.log.find(l=>l.t===+(d.ok||d.nok));if(d.ok){l.out='win';l.paid=GAME[l.game].prize;l.note=(l.note?l.note+' · ':'')+'paid by transfer'}else l.out='lose';save();return render()}
+if(d.rm){const[g,id]=d.rm.split(':');st.cards[g]=st.cards[g].filter(c=>c.id!==id);save();return render()}
+if(d.m){p.marks[p.i]=d.m;if(p.game==='k'&&p.i<2){p.i++;p.peek=false}else p.step='result';return render()}
+switch(b.id){
+case'copy':try{await navigator.clipboard.writeText(report());toast('Report copied. Paste it in the WhatsApp group')}catch(err){toast('Copy was blocked. Long-press to copy instead')}break;
+case'cards':ui.view='cards';render();scrollTo(0,0);break;
+case'back':ui.view='home';render();break;
+case'clr':st.log=st.log.filter(l=>!l.sample);save();render();break;
+case'restore':['p','k'].forEach(g=>STARTER[g].forEach(c=>{if(!cardById(g,c.id))st.cards[g].push(JSON.parse(JSON.stringify(c)))}));save();render();toast('Starter cards are back');break;
+case'quit':ui.view='home';ui.play=null;render();break;
+case'begin':p.step='q';render();break;
+case'peek':{p.peek=!p.peek;const c=cardById(p.game,p.card),qa=p.game==='p'?c:c.qs[p.i];b.setAttribute('aria-expanded',p.peek);b.textContent=p.peek?'Hide answer':'Show answer (keep it off camera)';const old=b.nextElementSibling;if(old)old.remove();if(p.peek){const a=document.createElement('div');a.className='ans';a.textContent=qa.a;b.after(a)}}break;
+case'go':startTimer();break;
+case'swap':{const all=st.cards[p.game],f=fresh(p.game),pool=f.length>1?f:all;const i=pool.findIndex(c=>c.id===p.card);p.card=pool[(i+1)%pool.length].id;p.peek=false;render()}break;
+case'redo':p.marks.pop();p.step='q';p.i=p.marks.length;p.peek=false;render();break;
+case'savep':{const o=outcome(p.game,p.marks);st.log.push({t:Date.now(),city:st.city.trim(),loc:st.loc.trim(),game:p.game,card:p.card,marks:p.marks,out:o,paid:o==='win'?GAME[p.game].prize:0,note:p.note.trim()});save();ui.play=null;ui.view='home';render();scrollTo(0,0);toast(o==='win'?'Saved. Well done!':'Play saved')}break}});
+
+window.claude?.hot?.snapshot?.(()=>({ui:JSON.parse(JSON.stringify(ui))}));
+const start=(data)=>{if(data&&data.ui)ui=Object.assign(ui,data.ui);render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
