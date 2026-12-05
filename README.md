@@ -9,7 +9,7 @@ Sign-in works the same way as **Kíláàsì LMS**, with reporters in the place o
 - People in **`ADMIN_EMAILS`** are always admins and can't be locked out.
 - Anyone not on the list gets "This email isn't on the Dánrawò reporters list" and never sees the quiz. The quiz page holds the answers, so a middleware checks sign-in before serving any page.
 
-Plays are still saved on each reporter's phone. Reporters send the **Copy report for WhatsApp** summary to the producer after each shoot day.
+Plays are saved on each reporter's phone first, so the quiz works without data, and are sent to the server whenever the phone is online. Admins see every reporter's plays at **`/plays`** (*All plays*): monthly totals, a per-reporter table with their prize float, the **We'll check** plays waiting for a decision (Yes / No win, which then updates the reporter's phone), and a spreadsheet (CSV) download. **Copy report for WhatsApp** is still there as a backup.
 
 ## What's in here
 
@@ -18,6 +18,7 @@ public/              the website (plain HTML, no build step)
   index.html         the quiz app
   signin.html        sign-in page (the only page served before sign-in)
   admin.html         Reporters & admins
+  plays.html         All plays (admins)
   _headers, robots.txt
   manifest.webmanifest, sw.js, offline.html, icons/   lets phones install it as an app
 functions/
@@ -27,6 +28,7 @@ lib/                 the server code (same layout as Kíláàsì)
   router.js          list of all API addresses
   auth.js            email sign-in links, Google sign-in, sessions
   admin.js           reporters & admins, deactivate/reactivate
+  plays.js           plays sent from phones; All plays page; deciding "We'll check"
   email.js           sign-in emails (via Resend)
   util.js            small helpers
 schema.sql           database tables (run once)
@@ -92,6 +94,7 @@ The app never stores the quiz on the phone (it holds the answers): it needs data
 
 - **New reporter**: `/admin` → add them → Copy WhatsApp invite.
 - **A reporter leaves or loses their phone**: `/admin` → **Deactivate**. They're signed out of every phone at once. **Reactivate** lets them back in.
+- **Plays**: `/plays` (or **All plays** at the bottom of the quiz). Decide any **We'll check** plays after watching the footage; download the month as a spreadsheet for the accounts.
 - **New quiz cards** come from the producer and are added in the app under **Question cards**.
 
 ## Local testing

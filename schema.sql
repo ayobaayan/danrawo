@@ -31,3 +31,34 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires_at  INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+
+-- Plays, sent from reporters' phones so admins can see them on the Plays page.
+-- (Added after launch: if the database already exists, run just the lines from here down.)
+CREATE TABLE IF NOT EXISTS plays (
+  id          TEXT PRIMARY KEY,          -- made on the phone
+  user_id     INTEGER NOT NULL REFERENCES users(id),
+  reporter    TEXT NOT NULL DEFAULT '',  -- the name typed on the phone
+  t           INTEGER NOT NULL,          -- when it was played (ms since 1970)
+  city        TEXT NOT NULL DEFAULT '',
+  loc         TEXT NOT NULL DEFAULT '',
+  game        TEXT NOT NULL CHECK (game IN ('p','k')),
+  card        TEXT NOT NULL DEFAULT '',
+  card_label  TEXT NOT NULL DEFAULT '',
+  marks       TEXT NOT NULL DEFAULT '',
+  outcome     TEXT NOT NULL CHECK (outcome IN ('win','lose','check')),
+  paid        INTEGER NOT NULL DEFAULT 0,
+  note        TEXT NOT NULL DEFAULT '',
+  deleted     INTEGER NOT NULL DEFAULT 0,
+  decided_by  TEXT,                      -- admin who answered a "We'll check"
+  updated_at  INTEGER NOT NULL,          -- last change, ms (newest change wins)
+  srv_at      INTEGER NOT NULL           -- when the server last saved it, ms
+);
+CREATE INDEX IF NOT EXISTS plays_t ON plays(t);
+CREATE INDEX IF NOT EXISTS plays_user_srv ON plays(user_id, srv_at);
+
+-- Each reporter's prize float, as set on their phone.
+CREATE TABLE IF NOT EXISTS reporter_floats (
+  user_id     INTEGER PRIMARY KEY REFERENCES users(id),
+  amount      INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL
+);

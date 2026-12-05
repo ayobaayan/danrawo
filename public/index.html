@@ -65,6 +65,7 @@ input,select,textarea{display:block;width:100%;margin-top:4px;font-size:16px;pad
 .tag{font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap}
 .tag.win{background:var(--ok);color:var(--bg)}.tag.lose{background:var(--line)}.tag.check{background:#ffd84a;color:#000}
 .empty{color:var(--mute);padding:14px 0}
+.sync{font-size:14px;color:var(--ok);font-weight:600;margin:-4px 0 6px}.sync.wait{color:var(--mute)}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .primary{background:var(--ink);color:var(--bg)}
 .redb{background:var(--red);color:#fff}
@@ -135,22 +136,29 @@ if(!st.log){const d=new Date(),h=(x,m)=>new Date(d.getFullYear(),d.getMonth(),d.
 st.log=[{t:h(10,12),city:'Ìbàdàn',loc:'Bodija market',game:'p',card:'p1',marks:['y'],out:'win',paid:1000,note:'Trader',sample:1},
 {t:h(10,40),city:'Ìbàdàn',loc:'Dugbe',game:'k',card:'k1',marks:['y','n','n'],out:'lose',paid:0,note:'Okada rider. Funny answer at Q2',sample:1},
 {t:h(11,5),city:'Ìbàdàn',loc:'Dugbe',game:'p',card:'p2',marks:['c'],out:'check',paid:0,note:'Said an Ẹ̀gbá version',sample:1}]}
+const rid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));
+// Sync: every real (non-sample) play has an id, u (last change, ms) and s (1 = the server has this version).
+st.del=st.del||[];st.used=st.used||[];st.since=st.since||0;
+st.log.forEach(l=>{if(!l.sample&&!l.id){l.id=rid();l.u=l.t;l.s=0}});
+const touch=l=>{l.u=Date.now();l.s=0};
 let ui={view:'home',play:null,addK:false};
 let me=null;
-const save=()=>{try{localStorage.setItem(K,JSON.stringify({rep:st.rep,city:st.city,loc:st.loc,float:st.float,cards:st.cards,log:st.log}))}catch(e){}};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify({rep:st.rep,city:st.city,loc:st.loc,float:st.float,cards:st.cards,log:st.log,del:st.del,used:st.used,since:st.since}))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const naira=n=>'₦'+Number(n||0).toLocaleString('en-NG');
 const mkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)};
 const NOW=()=>mkey(Date.now());
 const month=()=>st.log.filter(l=>mkey(l.t)===NOW());
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
-const usedHere=(id)=>month().some(l=>norm(l.city)===norm(st.city)&&l.card===id);
+// Used in this city this month, on this phone or (from the server) by any reporter.
+const usedHere=(g,id)=>{const lab=label(g,id);return month().some(l=>norm(l.city)===norm(st.city)&&l.game===g&&l.card===id)||
+st.used.some(u=>norm(u.city)===norm(st.city)&&u.game===g&&(u.card===id||(u.lab&&u.lab===lab)))};
 const here=()=>esc(st.city.trim()||'this city');
 const where=l=>(l.loc?l.loc+', ':'')+(l.city||'');
 const uniq=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))];
-const fresh=g=>st.cards[g].filter(c=>!usedHere(c.id));
+const fresh=g=>st.cards[g].filter(c=>!usedHere(g,c.id));
 const cardById=(g,id)=>st.cards[g].find(c=>c.id===id);
-const label=(g,id)=>{const c=cardById(g,id);if(!c)return'(deleted card)';return g==='p'?c.q:c.qs.map(x=>x.a).join(' · ')};
+const label=(g,id,lab)=>{const c=cardById(g,id);if(!c)return lab||'(deleted card)';return g==='p'?c.q:c.qs.map(x=>x.a).join(' · ')};
 const paidMonth=()=>month().reduce((s,l)=>s+(l.paid||0),0);
 const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.opacity=0,2200)};
 const outcome=(g,m)=>{const y=m.filter(x=>x==='y').length,c=m.filter(x=>x==='c').length;
@@ -177,14 +185,14 @@ return `<div class="wrap">
 <div class="frow" style="font-weight:400;font-size:14px;color:var(--mute)"><span>${m.length} plays · ${(w=>w+(w===1?' winner':' winners'))(m.filter(l=>l.out==='win').length)}${pend?` · ${pend} waiting for producer`:''}</span>
 <label style="display:flex;gap:6px;align-items:center;margin:0">Float ₦<input id="float" type="number" inputmode="numeric" min="0" step="500" value="${st.float}" style="width:110px;margin:0;min-height:36px;padding:4px 8px"></label></div></div>
 ${left<GAME.k.prize&&left>=0?`<p style="color:var(--redt);font-weight:600;margin:8px 0 0">Float is low: ask the producer for a top-up before offering Kájúẹ̀.</p>`:''}
-<h2>Plays on this phone</h2>
+<h2>Your plays</h2>${syncLine()}
 ${list.length?`<ul class="plays">${list.map(l=>`<li><span class="tm">${new Date(l.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}<br>${new Date(l.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span>
-<span class="q"><b>${GAME[l.game].name}</b> · ${esc(where(l))}${l.sample?' · sample':''}<small>${esc(label(l.game,l.card))}${l.note?' — '+esc(l.note):''}</small></span>
+<span class="q"><b>${GAME[l.game].name}</b> · ${esc(where(l))}${l.sample?' · sample':''}<small>${esc(label(l.game,l.card,l.lab))}${l.note?' — '+esc(l.note):''}</small></span>
 <span class="tag ${l.out}">${OUT[l.out]}${l.paid?' '+naira(l.paid):''}</span>
 <span class="acts">${l.out==='check'?`<button data-ok="${l.t}">Producer said yes: paid by transfer</button><button data-nok="${l.t}">Producer said no</button>`:''}<button data-del="${l.t}">${ui.del===l.t?'Tap again to delete':'Delete'}</button></span></li>`).join('')}</ul>`:'<p class="empty">No plays yet. Pick a game above when a respondent is ready.</p>'}
 <div class="tools"><button class="primary" id="copy">Copy report for WhatsApp</button><button id="cards">Question cards (${st.cards.p.length+st.cards.k.length})</button>${st.log.some(l=>l.sample)?'<button id="clr">Clear sample plays</button>':''}</div>
-<p class="note">Plays are saved on this phone only, so send the report to the producer at the end of each shoot day. Cards are checked by city: a card used anywhere in a city this month shows as used there. Every naira paid must be on camera. Prizes are for adults (18+) only, one play per person per month.</p>
-${me?`<div class="acct"><span>Signed in as <b>${esc(me.name||me.email)}</b></span>${me.admin?'<a href="/admin">Manage reporters</a>':''}<button id="signout">Sign out</button></div>`:''}
+<p class="note">Plays are saved on this phone and sent to the producer whenever you have data. Copy report for WhatsApp is a backup. Cards are checked by city: a card used anywhere in a city this month shows as used there. Every naira paid must be on camera. Prizes are for adults (18+) only, one play per person per month.</p>
+${me?`<div class="acct"><span>Signed in as <b>${esc(me.name||me.email)}</b></span>${me.admin?'<a href="/plays">All plays</a><a href="/admin">Manage reporters</a>':''}<button id="signout">Sign out</button></div>`:''}
 </div>`}
 
 function stage(){
@@ -214,9 +222,9 @@ return `<div class="wrap">${head}<div class="result ${o}">${msg}${g==='k'?`<p>${
 function cardsView(){
 return `<div class="wrap"><div class="top"><h1 style="margin:8px 0">Question cards</h1><button id="back">Done</button></div>
 <p style="margin:0;color:var(--mute)">Use only cards from the producer. Have a native speaker check wording and tone marks. A ✓ means the card is still fresh in ${here()} this month.</p>
-<h2>Paríẹ̀ 1K: proverbs</h2><ul class="cardlist">${st.cards.p.map(c=>`<li><span>${usedHere(c.id)?'':'✓ '}<b>${esc(c.q)}</b><br><small>${esc(c.a)}</small></span><button data-rm="p:${c.id}">Remove</button></li>`).join('')}</ul>
+<h2>Paríẹ̀ 1K: proverbs</h2><ul class="cardlist">${st.cards.p.map(c=>`<li><span>${usedHere('p',c.id)?'':'✓ '}<b>${esc(c.q)}</b><br><small>${esc(c.a)}</small></span><button data-rm="p:${c.id}">Remove</button></li>`).join('')}</ul>
 <form class="addform" id="addp"><b>Add a Paríẹ̀ card</b><div><label for="pq">First half (reporter reads)</label><input id="pq" required></div><div><label for="pa">Accepted answer</label><input id="pa" required></div><button class="primary">Add card</button></form>
-<h2>Kájúẹ̀ 3K: sets of three</h2><ul class="cardlist">${st.cards.k.map(c=>`<li><span>${usedHere(c.id)?'':'✓ '}${c.qs.map(x=>`<b>${esc(x.q)}</b> <small>(${esc(x.a)})</small>`).join('<br>')}</span><button data-rm="k:${c.id}">Remove</button></li>`).join('')}</ul>
+<h2>Kájúẹ̀ 3K: sets of three</h2><ul class="cardlist">${st.cards.k.map(c=>`<li><span>${usedHere('k',c.id)?'':'✓ '}${c.qs.map(x=>`<b>${esc(x.q)}</b> <small>(${esc(x.a)})</small>`).join('<br>')}</span><button data-rm="k:${c.id}">Remove</button></li>`).join('')}</ul>
 <form class="addform" id="addk"><b>Add a Kájúẹ̀ set</b>${[1,2,3].map(i=>`<div class="row"><div><label for="kq${i}">Question ${i}</label><input id="kq${i}" required></div><div><label for="ka${i}">Answer ${i}</label><input id="ka${i}" required></div></div>`).join('')}<button class="primary">Add set</button></form>
 <div class="tools"><button id="restore">Put back the starter cards</button></div></div>`}
 
@@ -235,7 +243,7 @@ function render(){stopTimer();app.innerHTML=ui.view==='play'?'<div class="stage"
 function startPlay(g){if(!st.cards[g].length){toast('No cards for this game. Add some first.');return}
 const f=fresh(g);ui.play={game:g,step:'check',ck:[0,0,0,0],card:(f[0]||st.cards[g][0]).id,i:0,marks:[],peek:false,note:''};ui.view='play';render();scrollTo(0,0)}
 function report(){const m=month().slice().sort((a,b)=>a.t-b.t),d=new Date();
-const lines=m.map(l=>`${new Date(l.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} ${new Date(l.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · ${where(l)} · ${GAME[l.game].name} · ${label(l.game,l.card)} · ${OUT[l.out]}${l.paid?' '+naira(l.paid):''}${l.note?' · '+l.note:''}`);
+const lines=m.map(l=>`${new Date(l.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} ${new Date(l.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · ${where(l)} · ${GAME[l.game].name} · ${label(l.game,l.card,l.lab)} · ${OUT[l.out]}${l.paid?' '+naira(l.paid):''}${l.note?' · '+l.note:''}`);
 return `Dánrawò report: ${st.rep||'Reporter'}, ${d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}
 Plays: ${m.length} (Paríẹ̀ ${m.filter(l=>l.game==='p').length}, Kájúẹ̀ ${m.filter(l=>l.game==='k').length})
 Paid: ${naira(paidMonth())} of ${naira(st.float)} float, ${naira(st.float-paidMonth())} left
@@ -251,7 +259,7 @@ if(t.id==='float'){st.float=Math.max(0,+t.value||0);save()}
 if(t.id==='note'&&ui.play)ui.play.note=t.value});
 app.addEventListener('change',e=>{const t=e.target;
 if(t.id==='city'){st.city=t.value.trim();save();render()}
-if(t.id==='float')render();
+if(t.id==='float'){render();sync()}
 if(t.dataset.ck!=null){ui.play.ck[+t.dataset.ck]=t.checked?1:0;document.getElementById('begin').disabled=!ui.play.ck.every(Boolean)}});
 app.addEventListener('submit',e=>{e.preventDefault();const id='c'+Date.now(),v=x=>document.getElementById(x).value.trim();
 if(e.target.id==='addp'){st.cards.p.push({id,q:v('pq'),a:v('pa')});toast('Paríẹ̀ card added')}
@@ -259,8 +267,8 @@ if(e.target.id==='addk'){st.cards.k.push({id,qs:[1,2,3].map(i=>({q:v('kq'+i),a:v
 save();render()});
 app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,p=ui.play;
 if(d.go)return startPlay(d.go);
-if(d.del){const t=+d.del;if(ui.del===t){st.log=st.log.filter(l=>l.t!==t);ui.del=null;save();toast('Play deleted')}else{ui.del=t;setTimeout(()=>{if(ui.del===t){ui.del=null;ui.view==='home'&&render()}},4000)}return render()}
-if(d.ok||d.nok){const l=st.log.find(l=>l.t===+(d.ok||d.nok));if(d.ok){l.out='win';l.paid=GAME[l.game].prize;l.note=(l.note?l.note+' · ':'')+'paid by transfer'}else l.out='lose';save();return render()}
+if(d.del){const t=+d.del;if(ui.del===t){const x=st.log.find(l=>l.t===t);if(x&&x.id&&!x.sample)st.del.push({id:x.id,u:Date.now()});st.log=st.log.filter(l=>l.t!==t);ui.del=null;save();sync();toast('Play deleted')}else{ui.del=t;setTimeout(()=>{if(ui.del===t){ui.del=null;ui.view==='home'&&render()}},4000)}return render()}
+if(d.ok||d.nok){const l=st.log.find(l=>l.t===+(d.ok||d.nok));if(d.ok){l.out='win';l.paid=GAME[l.game].prize;l.note=(l.note?l.note+' · ':'')+'paid by transfer'}else l.out='lose';if(!l.sample)touch(l);save();sync();return render()}
 if(d.rm){const[g,id]=d.rm.split(':');st.cards[g]=st.cards[g].filter(c=>c.id!==id);save();return render()}
 if(d.m){p.marks[p.i]=d.m;if(p.game==='k'&&p.i<2){p.i++;p.peek=false}else p.step='result';return render()}
 switch(b.id){
@@ -276,11 +284,38 @@ case'peek':{p.peek=!p.peek;const c=cardById(p.game,p.card),qa=p.game==='p'?c:c.q
 case'go':startTimer();break;
 case'swap':{const all=st.cards[p.game],f=fresh(p.game),pool=f.length>1?f:all;const i=pool.findIndex(c=>c.id===p.card);p.card=pool[(i+1)%pool.length].id;p.peek=false;render()}break;
 case'redo':p.marks.pop();p.step='q';p.i=p.marks.length;p.peek=false;render();break;
-case'savep':{const o=outcome(p.game,p.marks);st.log.push({t:Date.now(),city:st.city.trim(),loc:st.loc.trim(),game:p.game,card:p.card,marks:p.marks,out:o,paid:o==='win'?GAME[p.game].prize:0,note:p.note.trim()});save();ui.play=null;ui.view='home';render();scrollTo(0,0);toast(o==='win'?'Saved. Well done!':'Play saved')}break}});
+case'savep':{const o=outcome(p.game,p.marks),t=Date.now();st.log.push({id:rid(),t,u:t,s:0,rep:st.rep.trim(),lab:label(p.game,p.card),city:st.city.trim(),loc:st.loc.trim(),game:p.game,card:p.card,marks:p.marks,out:o,paid:o==='win'?GAME[p.game].prize:0,note:p.note.trim()});save();sync();ui.play=null;ui.view='home';render();scrollTo(0,0);toast(o==='win'?'Saved. Well done!':'Play saved')}break}});
+
+// ---- sending plays to the producer (works offline: tries again when there's data) ----
+const unsent=()=>st.log.filter(l=>!l.sample&&l.id&&!l.s).length+st.del.length;
+function syncLine(){if(!me)return'';const n=unsent();
+return `<p class="sync ${n?'wait':''}">${n?`${n} ${n===1?'change':'changes'} waiting to send. ${navigator.onLine?'Sending…':'They\'ll go when you have data.'}`:'✓ All plays sent to the producer'}</p>`}
+let syncing=false,again=false;
+async function sync(){if(!me)return;if(syncing){again=true;return}syncing=true;
+try{const dirty=st.log.filter(l=>!l.sample&&l.id&&!l.s).slice(0,200),dels=st.del.slice(0,200);
+const sent=new Map(dirty.map(l=>[l.id,l.u]));
+const r=await fetch('/api/plays/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({since:st.since,float:st.float,deleted:dels,
+plays:dirty.map(l=>({id:l.id,t:l.t,u:l.u,rep:l.rep||st.rep,city:l.city,loc:l.loc,game:l.game,card:l.card,lab:l.lab||label(l.game,l.card),marks:l.marks,out:l.out,paid:l.paid,note:l.note}))})});
+if(r.status===401){location.replace('/signin');return}
+const j=await r.json();if(!j.ok)throw new Error(j.error);
+st.log.forEach(l=>{if(sent.has(l.id)&&sent.get(l.id)===l.u)l.s=1});
+st.del=st.del.filter(d=>!dels.includes(d));
+for(const sp of j.plays){const i=st.log.findIndex(l=>l.id===sp.id),loc=st.log[i];
+if(loc&&!loc.s&&loc.u>sp.u)continue; // a newer change here is still to be sent
+if(sp.deleted){if(i>=0)st.log.splice(i,1);continue}
+const{deleted,...rest}=sp;if(loc)Object.assign(loc,rest,{s:1});else if(!st.del.some(d=>d.id===sp.id))st.log.push({...rest,s:1})}
+st.used=j.used||[];st.since=Math.max(0,j.now-5000);save();
+if(ui.view==='home'&&!document.querySelector('input:focus,textarea:focus'))render();else{const x=document.querySelector('.sync');if(x)x.outerHTML=syncLine()}
+if(unsent()&&(dirty.length===200||dels.length===200))again=true}
+catch(e){const x=document.querySelector('.sync');if(x)x.outerHTML=syncLine()}
+finally{syncing=false;if(again){again=false;setTimeout(sync,500)}}}
+addEventListener('online',()=>sync());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+setInterval(()=>{if(document.visibilityState==='visible')sync()},120000);
 
 window.claude?.hot?.snapshot?.(()=>({ui:JSON.parse(JSON.stringify(ui))}));
 const start=(data)=>{if(data&&data.ui)ui=Object.assign(ui,data.ui);render();
-fetch('/api/me').then(r=>r.json()).then(r=>{if(!r.user)return;me=r.user;if(!st.rep&&me.name){st.rep=me.name;save()}if(ui.view==='home')render()}).catch(()=>{})};
+fetch('/api/me').then(r=>r.json()).then(r=>{if(!r.user)return;me=r.user;if(!st.rep&&me.name){st.rep=me.name;save()}if(ui.view==='home')render();sync()}).catch(()=>{})};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

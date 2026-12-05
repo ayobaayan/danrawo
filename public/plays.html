@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dánrawò · All plays</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@800&family=Noto+Sans:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0a0a);--ink:light-dark(#000,#fff);--soft:light-dark(#f4f1f1,#1b1818);--line:light-dark(#dcd6d6,#353030);--mute:light-dark(#5b5454,#b3abab);--red:#FF3131;--redt:light-dark(#c8101a,#ff6b6b);--ok:light-dark(#0a7a3d,#4fd68b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:600;background:var(--soft)}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.5;cursor:wait}
+.primary{background:var(--ink);color:var(--bg)}
+.wrap{max-width:960px;margin:0 auto;padding:16px max(16px,4vw) 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:3px solid var(--ink)}
+header nav{display:flex;gap:16px;flex-wrap:wrap}
+.mark{font:800 30px/.82 "League Spartan",sans-serif;letter-spacing:-.03em}.mark b{display:block;color:var(--red);padding-left:.45em}
+a{color:var(--redt);font-weight:600}
+h1{font-size:clamp(30px,6vw,40px);line-height:1.05;margin:22px 0 4px;letter-spacing:-.02em}
+h2{font-size:20px;margin:30px 0 8px}
+.sub{margin:0;color:var(--mute)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-top:18px;background:var(--soft);padding:14px;border-radius:16px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+select{display:block;width:100%;margin-top:4px;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin-top:16px}
+.stat{border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}.stat span{font-size:14px;color:var(--mute)}
+.stat.alert{border-color:#ffd84a;background:light-dark(#fff8d6,#2a2510)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:2px solid var(--ink)}
+.tbl td{padding:8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+.tbl .n{text-align:right}
+.scroll{overflow-x:auto}
+.low{color:var(--redt);font-weight:700}
+ul{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.tm{color:var(--mute);font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.q b{font-weight:800}.q small{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.tag{font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.tag.win{background:var(--ok);color:var(--bg)}.tag.lose{background:var(--line)}.tag.check{background:#ffd84a;color:#000}
+.acts{grid-column:2/-1;display:flex;gap:8px;flex-wrap:wrap}.acts button{min-height:36px;padding:6px 12px;font-size:14px}
+.yes{background:var(--ok);color:var(--bg)}
+.empty{color:var(--mute);padding:16px 0;display:block}
+.err{color:var(--redt);font-weight:600;min-height:1.5em;margin:10px 0 0}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;transition:opacity .3s;white-space:nowrap}
+@media(max-width:560px){.tbl .hide{display:none}}
+</style>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
+</head>
+<body>
+<div class="wrap">
+<header><div class="mark">ìrìnkè<b>rindò</b></div><nav><a href="/">Quiz</a><a href="/admin">Reporters</a></nav></header>
+<h1>All plays</h1>
+<p class="sub">Every reporter's plays, sent from their phones whenever they have data.</p>
+<div class="filters">
+  <div><label for="month">Month</label><select id="month"></select></div>
+  <div><label for="rep">Reporter</label><select id="rep"><option value="">Everyone</option></select></div>
+  <div><label for="city">City</label><select id="city"><option value="">All cities</option></select></div>
+  <div><label for="game">Game</label><select id="game"><option value="">Both games</option><option value="p">Paríẹ̀ 1K</option><option value="k">Kájúẹ̀ 3K</option></select></div>
+  <div><label for="out">Result</label><select id="out"><option value="">All results</option><option value="win">Won</option><option value="lose">No win</option><option value="check">We'll check</option></select></div>
+</div>
+<p class="err" id="e" role="alert"></p>
+<div id="v"><p class="empty">Loading…</p></div>
+</div>
+<div class="toast" id="toast" style="opacity:0" aria-live="polite"></div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const naira = (n) => "₦" + Number(n || 0).toLocaleString("en-NG");
+const TZ = { timeZone: "Africa/Lagos" };
+const day = (t) => new Date(t).toLocaleDateString("en-GB", { ...TZ, day: "numeric", month: "short" });
+const time = (t) => new Date(t).toLocaleTimeString("en-GB", { ...TZ, hour: "2-digit", minute: "2-digit" });
+const monthName = (m) => new Date(m + "-15T12:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+const GAME = { p: "Paríẹ̀", k: "Kájúẹ̀" };
+const OUT = { win: "Won", lose: "No win", check: "We'll check" };
+const where = (p) => [p.loc, p.city].filter(Boolean).join(", ");
+let data = null;
+function toast(m) { const t = $("toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.opacity = 0), 2200); }
+async function api(method, path, body) {
+  try {
+    const r = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 401) { location.replace("/signin"); return { ok: false }; }
+    return await r.json();
+  } catch (e) { return { ok: false, message: "No connection." }; }
+}
+function opts(sel, values, first) {
+  const keep = sel.value;
+  sel.innerHTML = `<option value="">${first}</option>` + values.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  if (values.includes(keep)) sel.value = keep;
+}
+async function load(month) {
+  $("e").textContent = "";
+  const r = await api("GET", "/api/admin/plays" + (month ? "?month=" + encodeURIComponent(month) : ""));
+  if (!r.ok) { $("e").textContent = r.message || "Couldn't load the plays."; $("v").innerHTML = ""; return; }
+  data = r;
+  $("month").innerHTML = r.months.map((m) => `<option value="${m}">${monthName(m)}</option>`).join("");
+  $("month").value = r.month;
+  const uniq = (a) => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y));
+  opts($("rep"), uniq(r.plays.map((p) => p.reporter)), "Everyone");
+  opts($("city"), uniq(r.plays.map((p) => p.city)), "All cities");
+  draw();
+}
+function shown() {
+  const f = { rep: $("rep").value, city: $("city").value, game: $("game").value, out: $("out").value };
+  return data.plays.filter((p) => (!f.rep || p.reporter === f.rep) && (!f.city || p.city === f.city) && (!f.game || p.game === f.game) && (!f.out || p.out === f.out));
+}
+function draw() {
+  const list = shown();
+  const sum = (a, k) => a.reduce((s, p) => s + (p[k] || 0), 0);
+  const wins = list.filter((p) => p.out === "win").length;
+  const waiting = data.plays.filter((p) => p.out === "check");
+  // Per reporter, for the whole month (not filtered), with their float from their phone.
+  const reps = {};
+  for (const p of data.plays) {
+    const r = (reps[p.user_id] ||= { name: p.reporter, plays: 0, wins: 0, paid: 0, check: 0, float: null });
+    r.plays++; if (p.out === "win") r.wins++; if (p.out === "check") r.check++; r.paid += p.paid || 0;
+  }
+  for (const f of data.floats) if (reps[f.user_id]) reps[f.user_id].float = f.amount;
+  const rows = Object.values(reps).sort((a, b) => b.plays - a.plays);
+  const isNow = data.month === data.months[0];
+
+  $("v").innerHTML = `
+  <div class="stats">
+    <div class="stat"><b>${list.length}</b><span>plays (Paríẹ̀ ${list.filter((p) => p.game === "p").length}, Kájúẹ̀ ${list.filter((p) => p.game === "k").length})</span></div>
+    <div class="stat"><b>${wins}</b><span>${wins === 1 ? "winner" : "winners"}</span></div>
+    <div class="stat"><b>${naira(sum(list, "paid"))}</b><span>paid in prizes</span></div>
+    <div class="stat ${waiting.length ? "alert" : ""}"><b>${waiting.length}</b><span>waiting for you to decide</span></div>
+  </div>
+
+  ${waiting.length ? `<h2>Waiting for you to decide</h2>
+  <p class="sub" style="margin-bottom:10px">Check the footage, then decide. Winners are paid by transfer. The reporter's phone updates the next time it has data.</p>
+  <ul>${waiting.map((p) => item(p, true)).join("")}</ul>` : ""}
+
+  <h2>By reporter</h2>
+  ${rows.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Reporter</th><th class="n">Plays</th><th class="n">Winners</th><th class="n">Paid</th><th class="n hide">Float</th><th class="n hide">Float left</th></tr></thead><tbody>
+  ${rows.map((r) => `<tr><td>${esc(r.name)}${r.check ? ` <span class="tag check">${r.check} to check</span>` : ""}</td><td class="n">${r.plays}</td><td class="n">${r.wins}</td><td class="n">${naira(r.paid)}</td>
+  <td class="n hide">${r.float == null ? "–" : naira(r.float)}</td><td class="n hide ${isNow && r.float != null && r.float - r.paid < 3000 ? "low" : ""}">${r.float == null || !isNow ? "–" : naira(r.float - r.paid)}</td></tr>`).join("")}
+  </tbody></table></div>` : `<p class="empty">No plays this month yet.</p>`}
+
+  <h2>Plays${list.length !== data.plays.length ? ` (${list.length} of ${data.plays.length})` : ""}</h2>
+  ${list.length ? `<ul>${list.map((p) => item(p, false)).join("")}</ul>` : `<p class="empty">No plays match.</p>`}
+  <div class="tools"><button class="primary" id="csv"${list.length ? "" : " disabled"}>Download spreadsheet (CSV)</button></div>
+  <p class="note">Times are Nigerian time. Plays reach this page when the reporter's phone has data, so a phone that's been offline may still be holding some. Float is what each reporter has set on their phone; "Float left" turns red below ₦3,000 (one Kájúẹ̀ prize).</p>`;
+}
+function item(p, decide) {
+  return `<li><span class="tm">${day(p.t)}<br>${time(p.t)}</span>
+  <span class="q"><b>${GAME[p.game]}</b> · ${esc(p.reporter)} · ${esc(where(p))}<small>${esc(p.lab)}${p.note ? " — " + esc(p.note) : ""}${p.decided_by ? " · decided by " + esc(p.decided_by) : ""}</small></span>
+  <span class="tag ${p.out}">${OUT[p.out]}${p.paid ? " " + naira(p.paid) : ""}</span>
+  ${decide ? `<span class="acts"><button class="yes" data-d="win" data-id="${esc(p.id)}">Yes: pay ${naira(data.prizes[p.game])} by transfer</button><button data-d="lose" data-id="${esc(p.id)}">No win</button></span>` : ""}</li>`;
+}
+function csv() {
+  const cell = (v) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const head = ["Date", "Time", "Reporter", "City", "Location", "Game", "Card", "Result", "Paid (₦)", "Note", "Decided by"];
+  const lines = shown().slice().sort((a, b) => a.t - b.t).map((p) =>
+    [new Date(p.t).toLocaleDateString("en-CA", TZ), time(p.t), p.reporter, p.city, p.loc, GAME[p.game], p.lab, OUT[p.out], p.paid, p.note, p.decided_by || ""].map(cell).join(","));
+  const blob = new Blob(["﻿" + [head.join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `danrawo-plays-${data.month}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+document.addEventListener("change", (e) => {
+  if (e.target.id === "month") return load(e.target.value);
+  if (["rep", "city", "game", "out"].includes(e.target.id) && data) draw();
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "csv") return csv();
+  if (b.dataset.d) {
+    const win = b.dataset.d === "win";
+    const p = data.plays.find((x) => x.id === b.dataset.id);
+    if (win && !confirm(`Mark this ${GAME[p.game]} play by ${p.reporter} as won?\n\nThey'll need ${naira(data.prizes[p.game])} by transfer.`)) return;
+    b.disabled = true;
+    const r = await api("POST", "/api/admin/plays/decide", { id: b.dataset.id, out: b.dataset.d });
+    if (!r.ok) { b.disabled = false; $("e").textContent = r.message || "That didn't work."; return; }
+    toast(win ? "Marked as won ✓" : "Marked as no win ✓");
+    load(data.month);
+  }
+});
+load(new URLSearchParams(location.search).get("month") || "");
+}
+</script>
+</body>
+</html>
