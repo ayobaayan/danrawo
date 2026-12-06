@@ -327,7 +327,7 @@ case'clr':st.log=st.log.filter(l=>!l.sample);save();render();break;
 case'restore':['p','k'].forEach(g=>STARTER[g].forEach(c=>{if(!cardById(g,c.id))st.cards[g].push(JSON.parse(JSON.stringify(c)))}));save();render();toast('Starter cards are back');break;
 case'quit':ui.view='home';ui.play=null;render();break;
 case'begin':p.step='q';render();break;
-case'peek':{p.peek=!p.peek;const c=cardById(p.game,p.card),qa=p.game==='p'?c:kqs(c)[p.i];b.setAttribute('aria-expanded',p.peek);b.textContent=p.peek?'Hide answer':'Show answer (keep it off camera)';const old=b.nextElementSibling;if(old)old.remove();if(p.peek){const a=document.createElement('div');a.className='ans';a.textContent=qa.a;b.after(a)}}break;
+case'peek':{p.peek=!p.peek;const qa=kqs(cardById(p.game,p.card))[p.i];b.setAttribute('aria-expanded',p.peek);b.textContent=p.peek?'Hide answer':'Show answer (keep it off camera)';const old=b.nextElementSibling;if(old)old.remove();if(p.peek){const a=document.createElement('div');a.className='ans';a.textContent=qa.a;b.after(a)}}break;
 case'go':startTimer();break;
 case'swap':{const n=pickCard(p.game,p.card.split('|'))||pickCard(p.game);if(n)p.card=n;p.peek=false;render()}break;
 case'redo':if(p.walk){p.walk=false;p.step='bank'}           // undo "walk away"
