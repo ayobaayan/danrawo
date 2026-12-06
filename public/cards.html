@@ -67,9 +67,9 @@ input[type=search],select{display:block;width:100%;margin-top:4px;font-size:16px
 <div class="box">
   <b>Add or update cards from the spreadsheet</b>
   <ol>
-    <li>Open the review spreadsheet. A native speaker checks each card, fixes any wording or tone marks, and types <b>yes</b> in the <b>Checked</b> column.</li>
+    <li>Keep the cards in a spreadsheet with the columns <b>Game</b> (Paríẹ̀ or Kájúẹ̀), <b>Question</b> and <b>Answer</b>, one question per row, checked by a native speaker. Kájúẹ̀ questions are dealt three at a time on the phone.</li>
     <li>Save it as <b>CSV UTF-8</b> (Excel: File → Save As → CSV UTF-8. Google Sheets: File → Download → CSV).</li>
-    <li>Choose the file here. Only rows marked <b>yes</b> are loaded. A card with the same Card ID as one already here is updated.</li>
+    <li>Choose the file here. Uploading the whole list again after edits updates changed cards and takes out the ones you deleted. (The older sheet with Card ID and Checked columns also works: only rows marked <b>yes</b> load.)</li>
   </ol>
   <label class="file">Choose CSV file<input type="file" id="file" accept=".csv,text/csv"></label>
   <div id="preview"></div>
@@ -110,14 +110,14 @@ async function load() {
 function draw() {
   const on = cards.filter((c) => c.active);
   $("stats").innerHTML = `<div class="stat"><b>${on.filter((c) => c.game === "p").length}</b><span>Paríẹ̀ cards in use</span></div>
-  <div class="stat"><b>${on.filter((c) => c.game === "k").length}</b><span>Kájúẹ̀ sets in use</span></div>
+  <div class="stat"><b>${on.filter((c) => c.game === "k").length}</b><span>Kájúẹ̀ ${on.some((c) => c.game === "k" && !c.q2) ? "questions" : "sets"} in use</span></div>
   <div class="stat"><b>${cards.length - on.length}</b><span>taken out of use</span></div>`;
   const q = norm($("q").value), g = $("g").value, st = $("st").value;
   const all = cards.filter((c) => (!g || c.game === g) && (st === "" || String(c.active) === st) &&
     (!q || norm([c.id, c.q1, c.a1, c.q2, c.a2, c.q3, c.a3].join(" ")).includes(q)));
   const list = all.slice(0, SHOW);
   $("list").innerHTML = all.length ? `<ul>${list.map((c) => `<li class="${c.active ? "" : "off"}"><span class="id">${esc(c.id)}</span>
-    <span class="q">${c.game === "p" ? `<b>${esc(c.q1)}</b> <small>${esc(c.a1)}</small>` : [1, 2, 3].map((i) => `<b>${esc(c["q" + i])}</b> <small>(${esc(c["a" + i])})</small>`).join("<br>")}</span>
+    <span class="q">${c.game === "p" ? `<b>${esc(c.q1)}</b> <small>${esc(c.a1)}</small>` : [1, 2, 3].filter((i) => c["q" + i]).map((i) => `<b>${esc(c["q" + i])}</b> <small>(${esc(c["a" + i])})</small>`).join("<br>")}</span>
     <span class="tag ${c.game}">${GAME[c.game]}</span>
     <span class="acts">${c.active ? `<button data-off="${esc(c.id)}">Take out of use</button>` : `<button data-on="${esc(c.id)}">Put back in use</button>`}</span></li>`).join("")}</ul>
     ${all.length > SHOW ? `<p class="empty">Showing ${SHOW} of ${all.length}. Search to find others.</p>` : ""}`
@@ -141,45 +141,58 @@ function parseCsv(text) {
   if (f !== "" || row.length) { row.push(f); rows.push(row); }
   return rows.filter((r) => r.some((x) => x.trim() !== ""));
 }
+const NFC = (x) => String(x ?? "").normalize("NFC").trim();
+async function hashId(prefix, text) {
+  const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(norm(text).replace(/\s+/g, " ")));
+  return prefix + [...new Uint8Array(buf)].slice(0, 5).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 const YES = new Set(["yes", "y", "true", "1", "x", "✓", "✔", "beeni", "ok", "checked"]);
-function readSheet(text) {
+async function readSheet(text) {
   const rows = parseCsv(text);
   if (rows.length < 2) return { error: "That file has no card rows." };
   const head = rows[0].map(norm);
   const col = (name) => head.indexOf(name);
   const C = { id: col("card id"), game: col("game"), checked: col("checked"), q: [1, 2, 3].map((i) => col("question " + i)), a: [1, 2, 3].map((i) => col("answer " + i)) };
-  if (C.game < 0 || C.q[0] < 0 || C.a[0] < 0 || C.checked < 0)
-    return { error: "This doesn't look like the Dánrawò card sheet: it needs the columns Card ID, Game, Question 1, Answer 1 (… Question 3, Answer 3) and Checked." };
+  // Simple sheet: Game, Question, Answer (one question per row; Kájúẹ̀ questions are dealt three at a time).
+  if (C.q[0] < 0 && col("question") >= 0) { C.q[0] = col("question"); C.a[0] = col("answer"); }
+  if (C.game < 0 || C.q[0] < 0 || C.a[0] < 0)
+    return { error: "This doesn't look like a Dánrawò card sheet: it needs the columns Game, Question and Answer (or Question 1, Answer 1 … Question 3, Answer 3)." };
+  const all = C.checked < 0; // no Checked column: every row has been reviewed
   const out = [], skipped = [], problems = [];
-  rows.slice(1).forEach((r, n) => {
-    const v = (i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : "");
+  for (const [n, r] of rows.slice(1).entries()) {
+    const v = (i) => (i >= 0 && r[i] != null ? NFC(r[i]) : "");
     const line = n + 2;
-    if (!YES.has(norm(v(C.checked)))) { skipped.push(line); return; }
+    if (!all && !YES.has(norm(v(C.checked)))) { skipped.push(line); continue; }
     const g = norm(v(C.game)).startsWith("p") ? "p" : norm(v(C.game)).startsWith("k") ? "k" : "";
     const card = { id: v(C.id).replace(/\s+/g, "-"), game: g };
     [1, 2, 3].forEach((i) => { card["q" + i] = v(C.q[i - 1]); card["a" + i] = v(C.a[i - 1]); });
-    const need = g === "p" ? ["q1", "a1"] : ["q1", "a1", "q2", "a2", "q3", "a3"];
-    if (!g) return problems.push(`row ${line}: Game should be Paríẹ̀ or Kájúẹ̀`);
-    if (!card.id) return problems.push(`row ${line}: no Card ID`);
-    if (!/^[\w-]{1,40}$/.test(card.id)) return problems.push(`row ${line}: Card ID "${card.id}" should be letters and numbers only`);
+    const single = g === "p" || !(card.q2 || card.a2 || card.q3 || card.a3);
+    const need = single ? ["q1", "a1"] : ["q1", "a1", "q2", "a2", "q3", "a3"];
+    if (!g) { problems.push(`row ${line}: Game should be Paríẹ̀ or Kájúẹ̀`); continue; }
     const miss = need.filter((k) => !card[k]);
-    if (miss.length) return problems.push(`row ${line}: ${miss.map((k) => (k[0] === "q" ? "Question " : "Answer ") + k[1]).join(", ")} empty`);
-    if (out.some((c) => c.id === card.id)) return problems.push(`row ${line}: Card ID ${card.id} is used twice`);
+    if (miss.length) { problems.push(`row ${line}: ${miss.map((k) => (k[0] === "q" ? "Question " : "Answer ") + (C.q[1] < 0 ? "" : k[1])).join(", ")} empty`); continue; }
+    // No Card ID: make one from the question, so uploading the same list again updates rather than duplicates.
+    if (!card.id) card.id = await hashId(g === "p" ? "P-" : "K-", card.q1 + (single ? "" : "|" + card.q2 + "|" + card.q3));
+    if (!/^[\w-]{1,40}$/.test(card.id)) { problems.push(`row ${line}: Card ID "${card.id}" should be letters and numbers only`); continue; }
+    if (out.some((c) => c.id === card.id)) { problems.push(`row ${line}: the same ${C.id < 0 ? "question appears" : "Card ID is used"} twice`); continue; }
     out.push(card);
-  });
-  return { cards: out, skipped, problems };
+  }
+  return { cards: out, skipped, problems, fullList: C.id < 0 };
 }
 $("file").addEventListener("change", async (e) => {
   const file = e.target.files[0]; if (!file) return;
   $("e").textContent = "";
-  const res = readSheet(await file.text());
+  const res = await readSheet(await file.text());
   e.target.value = "";
   if (res.error) { pending = null; $("preview").innerHTML = `<div class="preview"><p class="warn">${esc(res.error)}</p></div>`; return; }
   pending = res.cards;
   const n = (g) => res.cards.filter((c) => c.game === g).length;
   const isNew = res.cards.filter((c) => !cards.some((x) => x.id === c.id)).length;
+  const ids = new Set(res.cards.map((c) => c.id));
+  const others = cards.filter((c) => c.active && !ids.has(c.id));
   $("preview").innerHTML = `<div class="preview">
-    <p><b>${esc(file.name)}</b>: ${res.cards.length ? `ready to load <b>${n("p")} Paríẹ̀</b> and <b>${n("k")} Kájúẹ̀</b> cards marked yes (${isNew} new, ${res.cards.length - isNew} already here, which will be updated).` : "no rows are marked yes in the Checked column."}</p>
+    <p><b>${esc(file.name)}</b>: ${res.cards.length ? `ready to load <b>${n("p")} Paríẹ̀</b> and <b>${n("k")} Kájúẹ̀</b> ${res.cards.some((c) => c.game === "k" && !c.q2) ? "questions" : "cards"}${res.skipped.length ? " marked yes" : ""} (${isNew} new, ${res.cards.length - isNew} already here, which will be updated).` : "no rows are marked yes in the Checked column."}</p>
+    ${others.length && res.cards.length ? `<p><label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" id="full" ${res.fullList ? "checked" : ""} style="width:20px;height:20px;margin-top:2px"> This file is the full card list: take the ${others.length} cards that aren't in it out of use</label></p>` : ""}
     ${res.skipped.length ? `<p>${res.skipped.length} rows not marked yes in Checked will be left out.</p>` : ""}
     ${res.problems.length ? `<p class="warn">${res.problems.length} checked ${res.problems.length === 1 ? "row has a problem and" : "rows have problems and"} won't load:</p><p class="warn" style="font-weight:400">${res.problems.slice(0, 8).map(esc).join("<br>")}${res.problems.length > 8 ? "<br>…" : ""}</p>` : ""}
     ${res.cards.length ? `<button class="primary" id="go">Load ${res.cards.length} cards</button> <button id="cancel">Cancel</button>` : ""}</div>`;
@@ -193,8 +206,17 @@ async function upload(b) {
     if (!r.ok) { $("e").textContent = (r.message || "Loading stopped.") + (loaded ? ` ${loaded} cards were loaded before it stopped; choose the file again to finish.` : ""); b.disabled = false; b.textContent = "Try again"; $("cancel").disabled = false; return; }
     loaded += r.loaded; changed += r.changed;
   }
+  let retired = 0;
+  if ($("full") && $("full").checked) {
+    const ids = new Set(pending.map((c) => c.id));
+    const old = cards.filter((c) => c.active && !ids.has(c.id)).map((c) => c.id);
+    for (let i = 0; i < old.length; i += 500) {
+      const r = await api("POST", "/api/admin/cards/retire", { ids: old.slice(i, i + 500) });
+      if (r.ok) retired += r.retired;
+    }
+  }
   pending = null; $("preview").innerHTML = "";
-  toast(`${loaded} cards loaded ✓ (${changed} new or changed)`);
+  toast(`${loaded} cards loaded ✓${retired ? `, ${retired} taken out` : ""}`);
   load();
 }
 document.addEventListener("input", (e) => { if (e.target.id === "q") draw(); });

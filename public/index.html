@@ -151,14 +151,27 @@ const NOW=()=>mkey(Date.now());
 const month=()=>st.log.filter(l=>mkey(l.t)===NOW());
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 // Used in this city this month, on this phone or (from the server) by any reporter.
-const usedHere=(g,id)=>{const lab=label(g,id);return month().some(l=>norm(l.city)===norm(st.city)&&l.game===g&&l.card===id)||
-st.used.some(u=>norm(u.city)===norm(st.city)&&u.game===g&&(u.card===id||(u.lab&&u.lab===lab)))};
+// A Kájúẹ̀ play dealt from single questions records its card as "id1|id2|id3".
+const has=(card,id)=>card===id||String(card||'').split('|').includes(id);
+const usedHere=(g,id)=>{const lab=label(g,id);return month().some(l=>norm(l.city)===norm(st.city)&&l.game===g&&has(l.card,id))||
+st.used.some(u=>norm(u.city)===norm(st.city)&&u.game===g&&(has(u.card,id)||(u.lab&&u.lab===lab)))};
 const here=()=>esc(st.city.trim()||'this city');
 const where=l=>(l.loc?l.loc+', ':'')+(l.city||'');
 const uniq=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))];
 const fresh=g=>st.cards[g].filter(c=>!usedHere(g,c.id));
-const cardById=(g,id)=>st.cards[g].find(c=>c.id===id);
-const label=(g,id,lab)=>{const c=cardById(g,id);if(!c)return lab||'(deleted card)';return g==='p'?c.q:c.qs.map(x=>x.a).join(' · ')};
+// Kájúẹ̀ cards are either a set of three (qs) or a single question (q, a) from the producer's list.
+const kqs=c=>c.qs||[{q:c.q,a:c.a}];
+const cardById=(g,id)=>{if(g==='k'&&String(id).includes('|')){const parts=id.split('|').map(x=>st.cards.k.find(c=>c.id===x));
+return parts.every(Boolean)?{id,qs:parts.map(c=>({q:c.q,a:c.a}))}:null}return st.cards[g].find(c=>c.id===id)};
+const label=(g,id,lab)=>{const c=cardById(g,id);if(!c)return lab||'(deleted card)';return g==='p'?c.q:kqs(c).map(x=>x.a).join(' · ')};
+// Words that would give one question's answer away in another (the quoted word and the answer).
+const words=c=>new Set(norm((c.q.match(/'([^']+)'/)||[])[1]+' '+c.a).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!['the','and','also','called','name'].includes(w)));
+// Deal three single questions for a Kájúẹ̀ play: fresh ones first, never two that give each other away.
+function dealK(not=[]){const singles=st.cards.k.filter(c=>!c.qs&&!not.includes(c.id));
+for(const pool of[singles.filter(c=>!usedHere('k',c.id)),singles]){const pick=[],seen=new Set();
+for(const c of pool.slice().sort(()=>Math.random()-.5)){const w=words(c);if([...w].some(x=>seen.has(x)))continue;pick.push(c);w.forEach(x=>seen.add(x));if(pick.length===3)return pick.map(c=>c.id).join('|')}}
+return null}
+const sets=g=>st.cards[g].filter(c=>g==='p'||c.qs);
 const paidMonth=()=>month().reduce((s,l)=>s+(l.paid||0),0);
 const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.opacity=0,2200)};
 const outcome=(g,m)=>{const y=m.filter(x=>x==='y').length,c=m.filter(x=>x==='c').length;
@@ -179,7 +192,7 @@ return `<div class="wrap">
 <div class="games">${['p','k'].map(g=>{const f=fresh(g).length,n=st.cards[g].length;return `<button class="game ${g}" data-go="${g}">
 <span class="prize">${naira(GAME[g].prize)}</span><span class="nm">${GAME[g].name}<span>${GAME[g].prize/1000}K</span></span>
 <span class="gl">${GAME[g].gloss}</span><span class="rl">${GAME[g].rule}</span>
-<span class="fr">${f} of ${n} cards fresh in ${here()} this month</span></button>`}).join('')}</div>
+<span class="fr">${f} of ${n} ${g==='k'&&st.cards.k.some(c=>!c.qs)?'questions':'cards'} fresh in ${here()} this month</span></button>`}).join('')}</div>
 <div class="float"><div class="frow"><span>Prize float this month</span><span class="fnum">${naira(paid)} paid · <b>${naira(left)}</b> left</span></div>
 <div class="fbar"><i style="width:${Math.min(100,st.float?paid/st.float*100:0)}%"></i></div>
 <div class="frow" style="font-weight:400;font-size:14px;color:var(--mute)"><span>${m.length} plays · ${(w=>w+(w===1?' winner':' winners'))(m.filter(l=>l.out==='win').length)}${pend?` · ${pend} waiting for producer`:''}</span>
@@ -202,9 +215,9 @@ if(p.step==='check'){const items=['Consent clip is recorded: "Bẹ́ẹ̀ni, mo 
 return `<div class="wrap">${head}<h1>Before you play</h1><div class="checks">${items.map((t,i)=>`<label><input type="checkbox" data-ck="${i}"${p.ck[i]?' checked':''}>${t}</label>`).join('')}</div>
 <p style="margin:0;color:var(--mute)">Dialect variants count if the meaning is the same. If you're unsure, say "we'll check" and the producer decides from the footage within 48 hours.</p>
 <button class="redb" id="begin" style="min-height:60px;font-size:19px"${p.ck.every(Boolean)?'':' disabled'}>Start ${G.name}</button></div>`}
-if(p.step==='q'){const c=cardById(g,p.card),qa=g==='p'?c:c.qs[p.i];const f=fresh(g);
+if(p.step==='q'){const c=cardById(g,p.card),qa=g==='p'?c:kqs(c)[p.i];const stale=p.card.split('|').some(id=>usedHere(g,id));
 return `<div class="wrap">${head}
-${!f.some(x=>x.id===p.card)?`<p style="margin:0;color:var(--redt);font-weight:600">Every card has already been used in ${here()} this month. Ask the producer for new cards.</p>`:''}
+${stale?`<p style="margin:0;color:var(--redt);font-weight:600">Every card has already been used in ${here()} this month. Ask the producer for new cards.</p>`:''}
 <div class="card"><span class="lab">${g==='p'?'Read the first half aloud':'Question '+(p.i+1)+' of 3, read aloud'}</span>
 <div class="qq">${esc(qa.q)}</div>
 <div class="flap"><button id="peek" aria-expanded="${p.peek}">${p.peek?'Hide answer':'Show answer (keep it off camera)'}</button>${p.peek?`<div class="ans">${esc(qa.a)}</div>`:''}</div>
@@ -229,9 +242,9 @@ return `<div class="wrap"><div class="top"><h1 style="margin:8px 0">Question car
 <form class="addform" id="addk"><b>Add a Kájúẹ̀ set</b>${[1,2,3].map(i=>`<div class="row"><div><label for="kq${i}">Question ${i}</label><input id="kq${i}" required></div><div><label for="ka${i}">Answer ${i}</label><input id="ka${i}" required></div></div>`).join('')}<button class="primary">Add set</button></form>
 ${bank?'':'<div class="tools"><button id="restore">Put back the starter cards</button></div>'}</div>`}
 const SHOW=25;
-function cardList(g){const q=norm(ui.cq||'');const all=st.cards[g].filter(c=>!q||norm(g==='p'?c.q+' '+c.a:c.qs.map(x=>x.q+' '+x.a).join(' ')).includes(q));
+function cardList(g){const q=norm(ui.cq||'');const all=st.cards[g].filter(c=>!q||norm(g==='p'?c.q+' '+c.a:kqs(c).map(x=>x.q+' '+x.a).join(' ')).includes(q));
 const list=all.slice(0,SHOW);
-return `<ul class="cardlist">${list.map(c=>`<li><span>${usedHere(g,c.id)?'':'✓ '}${g==='p'?`<b>${esc(c.q)}</b><br><small>${esc(c.a)}</small>`:c.qs.map(x=>`<b>${esc(x.q)}</b> <small>(${esc(x.a)})</small>`).join('<br>')}</span><button data-rm="${g}:${c.id}">Remove</button></li>`).join('')}</ul>
+return `<ul class="cardlist">${list.map(c=>`<li><span>${usedHere(g,c.id)?'':'✓ '}${g==='p'?`<b>${esc(c.q)}</b><br><small>${esc(c.a)}</small>`:kqs(c).map(x=>`<b>${esc(x.q)}</b> <small>(${esc(x.a)})</small>`).join('<br>')}</span><button data-rm="${g}:${c.id}">Remove</button></li>`).join('')}</ul>
 ${all.length>SHOW?`<p class="empty" style="padding:8px 0">Showing ${SHOW} of ${all.length}. Search to find others.</p>`:all.length?'':'<p class="empty">No cards match.</p>'}`}
 
 let timer=null;
@@ -246,8 +259,13 @@ if(left<=0){r.classList.add('done');s.textContent='0';beep(330,.7);try{navigator
 timer.raf=requestAnimationFrame(tick)};timer={raf:requestAnimationFrame(tick)}}
 
 function render(){stopTimer();app.innerHTML=ui.view==='play'?'<div class="stage">'+stage()+'</div>':ui.view==='cards'?cardsView():home();document.body.style.overflow=ui.view==='play'?'hidden':''}
+// Paríẹ̀: a random fresh card. Kájúẹ̀: three fresh single questions if there are enough, else a fresh set of three.
+function pickCard(g,not=[]){if(g==='k'){const d=dealK(not);if(d&&!d.split('|').some(id=>usedHere('k',id)))return d;
+const fs=sets('k').filter(c=>!usedHere('k',c.id)&&!not.includes(c.id));if(fs.length)return fs[Math.floor(Math.random()*fs.length)].id;
+if(d)return d;const all=sets('k').filter(c=>!not.includes(c.id));return all.length?all[Math.floor(Math.random()*all.length)].id:null}
+const f=fresh('p').filter(c=>!not.includes(c.id)),pool=f.length?f:st.cards.p.filter(c=>!not.includes(c.id));return pool.length?pool[Math.floor(Math.random()*pool.length)].id:null}
 function startPlay(g){if(!st.cards[g].length){toast('No cards for this game. Add some first.');return}
-const f=fresh(g),pool=f.length?f:st.cards[g];ui.play={game:g,step:'check',ck:[0,0,0,0],card:pool[Math.floor(Math.random()*pool.length)].id,i:0,marks:[],peek:false,note:''};ui.view='play';render();scrollTo(0,0)}
+const card=pickCard(g);if(!card){toast('Not enough Kájúẹ̀ questions. Ask the producer for more.');return}ui.play={game:g,step:'check',ck:[0,0,0,0],card,i:0,marks:[],peek:false,note:''};ui.view='play';render();scrollTo(0,0)}
 function report(){const m=month().slice().sort((a,b)=>a.t-b.t),d=new Date();
 const lines=m.map(l=>`${new Date(l.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} ${new Date(l.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · ${where(l)} · ${GAME[l.game].name} · ${label(l.game,l.card,l.lab)} · ${OUT[l.out]}${l.paid?' '+naira(l.paid):''}${l.note?' · '+l.note:''}`);
 return `Dánrawò report: ${st.rep||'Reporter'}, ${d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}
@@ -287,9 +305,9 @@ case'clr':st.log=st.log.filter(l=>!l.sample);save();render();break;
 case'restore':['p','k'].forEach(g=>STARTER[g].forEach(c=>{if(!cardById(g,c.id))st.cards[g].push(JSON.parse(JSON.stringify(c)))}));save();render();toast('Starter cards are back');break;
 case'quit':ui.view='home';ui.play=null;render();break;
 case'begin':p.step='q';render();break;
-case'peek':{p.peek=!p.peek;const c=cardById(p.game,p.card),qa=p.game==='p'?c:c.qs[p.i];b.setAttribute('aria-expanded',p.peek);b.textContent=p.peek?'Hide answer':'Show answer (keep it off camera)';const old=b.nextElementSibling;if(old)old.remove();if(p.peek){const a=document.createElement('div');a.className='ans';a.textContent=qa.a;b.after(a)}}break;
+case'peek':{p.peek=!p.peek;const c=cardById(p.game,p.card),qa=p.game==='p'?c:kqs(c)[p.i];b.setAttribute('aria-expanded',p.peek);b.textContent=p.peek?'Hide answer':'Show answer (keep it off camera)';const old=b.nextElementSibling;if(old)old.remove();if(p.peek){const a=document.createElement('div');a.className='ans';a.textContent=qa.a;b.after(a)}}break;
 case'go':startTimer();break;
-case'swap':{const all=st.cards[p.game],f=fresh(p.game),pool=(f.length>1?f:all).filter(c=>c.id!==p.card);if(pool.length)p.card=pool[Math.floor(Math.random()*pool.length)].id;p.peek=false;render()}break;
+case'swap':{const n=pickCard(p.game,p.card.split('|'))||pickCard(p.game);if(n)p.card=n;p.peek=false;render()}break;
 case'redo':p.marks.pop();p.step='q';p.i=p.marks.length;p.peek=false;render();break;
 case'savep':{const o=outcome(p.game,p.marks),t=Date.now();st.log.push({id:rid(),t,u:t,s:0,rep:st.rep.trim(),lab:label(p.game,p.card),city:st.city.trim(),loc:st.loc.trim(),game:p.game,card:p.card,marks:p.marks,out:o,paid:o==='win'?GAME[p.game].prize:0,note:p.note.trim()});save();sync();ui.play=null;ui.view='home';render();scrollTo(0,0);toast(o==='win'?'Saved. Well done!':'Play saved')}break}});
 
@@ -301,7 +319,7 @@ return `<p class="sync ${n?'wait':''}">${n?`${n} ${n===1?'change':'changes'} wai
 // Once the producer's cards arrive for a game, the starter examples for it go.
 function mergeCards(list){for(const c of list){const g=c.game;if(!st.cards[g])continue;const i=st.cards[g].findIndex(x=>x.id===c.id);
 if(!c.active){if(i>=0)st.cards[g].splice(i,1);continue}
-const card=g==='p'?{id:c.id,q:c.q,a:c.a,b:1}:{id:c.id,qs:c.qs,b:1};if(i>=0)st.cards[g][i]=card;else st.cards[g].push(card)}
+const card=g==='p'||!c.qs?{id:c.id,q:c.q,a:c.a,b:1}:{id:c.id,qs:c.qs,b:1};if(i>=0)st.cards[g][i]=card;else st.cards[g].push(card)}
 for(const g of['p','k'])if(st.cards[g].some(c=>c.b)){const ids=STARTER[g].map(c=>c.id);st.cards[g]=st.cards[g].filter(c=>!ids.includes(c.id))}}
 let syncing=false,again=false;
 async function sync(){if(!me)return;if(syncing){again=true;return}syncing=true;

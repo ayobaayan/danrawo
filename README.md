@@ -32,8 +32,9 @@ lib/                 the server code (same layout as Kíláàsì)
   plays.js           plays sent from phones; All plays page; deciding "We'll check"
   cards.js           producer's question cards, sent to every phone
 cards/
-  danrawo-cards-draft.csv   draft cards for native-speaker review (not live until uploaded)
-  build_drafts.py           rebuilds that sheet
+  danrawo-cards.csv         the reviewed card list (upload at /cards)
+  danrawo-cards-draft.csv   Claude's original drafts, kept for picking more cards later
+  build_drafts.py           rebuilds the drafts sheet
   email.js           sign-in emails (via Resend)
   util.js            small helpers
 schema.sql           database tables (run once)
@@ -100,7 +101,7 @@ The app never stores the quiz on the phone (it holds the answers): it needs data
 - **New reporter**: `/admin` → add them → Copy WhatsApp invite.
 - **A reporter leaves or loses their phone**: `/admin` → **Deactivate**. They're signed out of every phone at once. **Reactivate** lets them back in.
 - **Plays**: `/plays` (or **All plays** at the bottom of the quiz). Decide any **We'll check** plays after watching the footage; download the month as a spreadsheet for the accounts.
-- **New quiz cards**: a native speaker checks the review spreadsheet (`cards/danrawo-cards-draft.csv`), fixes wording and tone marks, and types **yes** in **Checked**. Save it as CSV UTF-8 and upload it at **`/cards`**. Only rows marked yes load; a row with an existing Card ID updates that card. Every reporter's phone picks the cards up the next time it has data, and a card is picked at random for each play. **Take out of use** on `/cards` removes a card from every phone.
+- **Quiz cards**: the master list is `cards/danrawo-cards.csv`, with the columns **Game** (Paríẹ̀ or Kájúẹ̀), **Question** and **Answer**, one question per row, checked by a native speaker. To change cards, edit the list, save it as CSV UTF-8 and upload the whole file at **`/cards`**: changed cards update, new ones are added, and (with "This file is the full card list" ticked) deleted ones are taken out of every phone. Each Paríẹ̀ play gets a random fresh proverb; each Kájúẹ̀ play is dealt 3 random fresh questions, never two that give each other away. "Fresh" means no reporter has used it in that city this month.
 
 ## Local testing
 
