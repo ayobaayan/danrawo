@@ -214,8 +214,8 @@ ${list.length?`<ul class="plays">${list.map(l=>`<li><span class="tm">${new Date(
 <span class="q"><b>${GAME[l.game].name}</b> · ${esc(where(l))}${l.sample?' · sample':''}<small>${esc(label(l.game,l.card,l.lab))}${l.note?' — '+esc(l.note):''}</small></span>
 <span class="tag ${l.out}">${OUT[l.out]}${l.paid?' '+naira(l.paid):''}</span>
 <span class="acts">${l.out==='check'?`<button data-ok="${l.t}">Producer said yes: paid ${naira(prize(l.game,l.marks||[],'y'))} by transfer</button><button data-nok="${l.t}">Producer said no</button>`:''}<button data-del="${l.t}">${ui.del===l.t?'Tap again to delete':'Delete'}</button></span></li>`).join('')}</ul>`:'<p class="empty">No plays yet. Pick a game above when a respondent is ready.</p>'}
-<div class="tools"><button id="cards">Question cards (${st.cards.p.length+st.cards.k.length})</button>${st.log.some(l=>l.sample)?'<button id="clr">Clear sample plays</button>':''}</div>
-<p class="note">Plays are saved on this phone and sent to the producer whenever you have data. Cards are checked by city: a card used anywhere in a city this month shows as used there. Every naira paid must be on camera. Prizes are for adults (18+) only, one play per person per month.</p>
+${me&&me.admin||st.log.some(l=>l.sample)?`<div class="tools">${me&&me.admin?`<button id="cards">Question cards (${st.cards.p.length+st.cards.k.length})</button>`:''}${st.log.some(l=>l.sample)?'<button id="clr">Clear sample plays</button>':''}</div>`:''}
+<p class="note">Plays are saved on this phone and sent to the producer whenever you have data. Cards are checked by city: a card used anywhere in a city this month shows as used there. Every naira paid must be on camera. Prizes are for adults (18+) only, one play per person, ever.</p>
 ${me?`<div class="acct"><span>Signed in as <b>${esc(me.name||me.email)}</b></span>${me.admin?'<a href="/plays">All plays</a><a href="/cards">Cards</a><a href="/admin">Manage reporters</a>':''}<button id="signout">Sign out</button></div>`:''}
 </div>`}
 
@@ -277,7 +277,7 @@ if(sec!==last){last=sec;if(sec<=3&&sec>0)beep(660,.1)}
 if(left<=0){r.classList.add('done');s.textContent='0';beep(330,.7);try{navigator.vibrate&&navigator.vibrate(400)}catch(e){}timer=null;return}
 timer.raf=requestAnimationFrame(tick)};timer={raf:requestAnimationFrame(tick)}}
 
-function render(){stopTimer();app.innerHTML=ui.view==='play'?'<div class="stage">'+stage()+'</div>':ui.view==='cards'?cardsView():home();document.body.style.overflow=ui.view==='play'?'hidden':''}
+function render(){stopTimer();app.innerHTML=ui.view==='play'?'<div class="stage">'+stage()+'</div>':ui.view==='cards'&&me&&me.admin?cardsView():home();document.body.style.overflow=ui.view==='play'?'hidden':''}
 // Three fresh single questions per play; Kájúẹ̀ can also use a set of three (reporter-added or older cards).
 function pickCard(g,not=[]){const d=deal(g,not);if(g==='k'){if(d&&!d.split('|').some(id=>usedHere('k',id)))return d;
 const fs=sets('k').filter(c=>!usedHere('k',c.id)&&!not.includes(c.id));if(fs.length)return fs[Math.floor(Math.random()*fs.length)].id;
@@ -321,7 +321,7 @@ else p.step='result';
 return render()}
 switch(b.id){
 case'signout':b.disabled=true;try{await fetch('/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(err){}location.replace('/signin');break;
-case'cards':ui.view='cards';render();scrollTo(0,0);break;
+case'cards':if(!me||!me.admin)break;ui.view='cards';render();scrollTo(0,0);break;
 case'back':ui.view='home';render();break;
 case'clr':st.log=st.log.filter(l=>!l.sample);save();render();break;
 case'restore':['p','k'].forEach(g=>STARTER[g].forEach(c=>{if(!cardById(g,c.id))st.cards[g].push(JSON.parse(JSON.stringify(c)))}));save();render();toast('Starter cards are back');break;
