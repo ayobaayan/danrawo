@@ -62,3 +62,16 @@ CREATE TABLE IF NOT EXISTS reporter_floats (
   amount      INTEGER NOT NULL,
   updated_at  INTEGER NOT NULL
 );
+
+-- Question cards from the producer, sent to every reporter's phone.
+-- (Added after the plays tables: if the database already exists, run just this part.)
+CREATE TABLE IF NOT EXISTS cards (
+  id          TEXT PRIMARY KEY,          -- e.g. P001, K001 (from the spreadsheet)
+  game        TEXT NOT NULL CHECK (game IN ('p','k')),
+  q1 TEXT NOT NULL, a1 TEXT NOT NULL,    -- Paríẹ̀ uses only q1/a1
+  q2 TEXT NOT NULL DEFAULT '', a2 TEXT NOT NULL DEFAULT '',
+  q3 TEXT NOT NULL DEFAULT '', a3 TEXT NOT NULL DEFAULT '',
+  active      INTEGER NOT NULL DEFAULT 1,
+  updated_at  INTEGER NOT NULL           -- ms; phones fetch what changed since their last look
+);
+CREATE INDEX IF NOT EXISTS cards_updated ON cards(updated_at);

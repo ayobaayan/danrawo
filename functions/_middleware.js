@@ -25,7 +25,7 @@ export async function onRequest({ request, env, next }) {
     return next();
   }
   if (!user) return go("/signin");
-  if (/^\/(admin|plays)([./]|$)/.test(path) && !isAdmin(user)) return go("/", user);
+  if (/^\/(admin|plays|cards)([./]|$)/.test(path) && !isAdmin(user)) return go("/", user);
 
   const res = await next();
   const out = new Response(res.body, res);

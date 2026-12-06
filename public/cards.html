@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dánrawò · Question cards</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@800&family=Noto+Sans:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0a0a);--ink:light-dark(#000,#fff);--soft:light-dark(#f4f1f1,#1b1818);--line:light-dark(#dcd6d6,#353030);--mute:light-dark(#5b5454,#b3abab);--red:#FF3131;--redt:light-dark(#c8101a,#ff6b6b);--ok:light-dark(#0a7a3d,#4fd68b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:600;background:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,label.file:focus-within{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.5;cursor:wait}
+.primary{background:var(--ink);color:var(--bg)}
+.wrap{max-width:960px;margin:0 auto;padding:16px max(16px,4vw) 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:3px solid var(--ink)}
+header nav{display:flex;gap:16px;flex-wrap:wrap}
+.mark{font:800 30px/.82 "League Spartan",sans-serif;letter-spacing:-.03em}.mark b{display:block;color:var(--red);padding-left:.45em}
+a{color:var(--redt);font-weight:600}
+h1{font-size:clamp(30px,6vw,40px);line-height:1.05;margin:22px 0 4px;letter-spacing:-.02em}
+h2{font-size:20px;margin:30px 0 8px}
+.sub{margin:0;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-top:16px}
+.stat{border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}.stat span{font-size:14px;color:var(--mute)}
+.box{background:var(--soft);border-radius:16px;padding:16px;margin-top:16px}
+.box ol{margin:6px 0 12px;padding-left:22px}.box li{margin:4px 0}
+label.file{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:12px;min-height:44px;padding:10px 16px;font-weight:600;cursor:pointer}
+label.file input{position:absolute;opacity:0;width:1px;height:1px}
+.preview{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--bg);border:2px solid var(--line)}
+.preview p{margin:0 0 8px}
+.warn{color:var(--redt);font-weight:600}
+label.l{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+input[type=search],select{display:block;width:100%;margin-top:4px;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+#list ul{list-style:none;padding:0;margin:12px 0 0;border-top:1px solid var(--line)}
+#list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+#list li.off .q{opacity:.55}
+.id{font-size:13px;font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums;padding-top:2px}
+.q b{font-weight:700}.q small{color:var(--mute);font-size:14px}
+.tag{font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--line)}
+.tag.p{background:#000;color:#fff}.tag.k{background:var(--red);color:#fff}
+.acts{grid-column:2/-1;display:flex;gap:8px}.acts button{min-height:34px;padding:4px 12px;font-size:14px}
+.empty{color:var(--mute);padding:16px 0;display:block}
+.err{color:var(--redt);font-weight:600;min-height:1.5em;margin:10px 0 0}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;transition:opacity .3s;white-space:nowrap}
+@media(max-width:600px){.filters{grid-template-columns:1fr 1fr}.filters .s{grid-column:1/-1}}
+</style>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
+</head>
+<body>
+<div class="wrap">
+<header><div class="mark">ìrìnkè<b>rindò</b></div><nav><a href="/">Quiz</a><a href="/plays">All plays</a><a href="/admin">Reporters</a></nav></header>
+<h1>Question cards</h1>
+<p class="sub">Cards here go to every reporter's phone the next time it has data.</p>
+<div id="stats" class="stats"></div>
+
+<div class="box">
+  <b>Add or update cards from the spreadsheet</b>
+  <ol>
+    <li>Open the review spreadsheet. A native speaker checks each card, fixes any wording or tone marks, and types <b>yes</b> in the <b>Checked</b> column.</li>
+    <li>Save it as <b>CSV UTF-8</b> (Excel: File → Save As → CSV UTF-8. Google Sheets: File → Download → CSV).</li>
+    <li>Choose the file here. Only rows marked <b>yes</b> are loaded. A card with the same Card ID as one already here is updated.</li>
+  </ol>
+  <label class="file">Choose CSV file<input type="file" id="file" accept=".csv,text/csv"></label>
+  <div id="preview"></div>
+</div>
+<p class="err" id="e" role="alert"></p>
+
+<h2>Cards in use</h2>
+<div class="filters">
+  <div class="s"><label class="l" for="q">Search</label><input type="search" id="q" placeholder="Words in a question or answer, or a Card ID" autocomplete="off"></div>
+  <div><label class="l" for="g">Game</label><select id="g"><option value="">Both games</option><option value="p">Paríẹ̀</option><option value="k">Kájúẹ̀</option></select></div>
+  <div><label class="l" for="st">Show</label><select id="st"><option value="1">In use</option><option value="0">Taken out</option><option value="">All</option></select></div>
+</div>
+<div id="list"><p class="empty">Loading…</p></div>
+<div class="tools"><button id="dl">Download all cards (CSV)</button></div>
+</div>
+<div class="toast" id="toast" style="opacity:0" aria-live="polite"></div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const norm = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+const GAME = { p: "Paríẹ̀", k: "Kájúẹ̀" };
+const SHOW = 60;
+let cards = [], pending = null;
+function toast(m) { const t = $("toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.opacity = 0), 2400); }
+async function api(method, path, body) {
+  try {
+    const r = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 401) { location.replace("/signin"); return { ok: false }; }
+    return await r.json();
+  } catch (e) { return { ok: false, message: "No connection." }; }
+}
+async function load() {
+  const r = await api("GET", "/api/admin/cards");
+  if (!r.ok) { $("e").textContent = r.message || "Couldn't load the cards."; $("list").innerHTML = ""; return; }
+  cards = r.cards; draw();
+}
+function draw() {
+  const on = cards.filter((c) => c.active);
+  $("stats").innerHTML = `<div class="stat"><b>${on.filter((c) => c.game === "p").length}</b><span>Paríẹ̀ cards in use</span></div>
+  <div class="stat"><b>${on.filter((c) => c.game === "k").length}</b><span>Kájúẹ̀ sets in use</span></div>
+  <div class="stat"><b>${cards.length - on.length}</b><span>taken out of use</span></div>`;
+  const q = norm($("q").value), g = $("g").value, st = $("st").value;
+  const all = cards.filter((c) => (!g || c.game === g) && (st === "" || String(c.active) === st) &&
+    (!q || norm([c.id, c.q1, c.a1, c.q2, c.a2, c.q3, c.a3].join(" ")).includes(q)));
+  const list = all.slice(0, SHOW);
+  $("list").innerHTML = all.length ? `<ul>${list.map((c) => `<li class="${c.active ? "" : "off"}"><span class="id">${esc(c.id)}</span>
+    <span class="q">${c.game === "p" ? `<b>${esc(c.q1)}</b> <small>${esc(c.a1)}</small>` : [1, 2, 3].map((i) => `<b>${esc(c["q" + i])}</b> <small>(${esc(c["a" + i])})</small>`).join("<br>")}</span>
+    <span class="tag ${c.game}">${GAME[c.game]}</span>
+    <span class="acts">${c.active ? `<button data-off="${esc(c.id)}">Take out of use</button>` : `<button data-on="${esc(c.id)}">Put back in use</button>`}</span></li>`).join("")}</ul>
+    ${all.length > SHOW ? `<p class="empty">Showing ${SHOW} of ${all.length}. Search to find others.</p>` : ""}`
+    : `<p class="empty">${cards.length ? "No cards match." : "No cards yet. Load the checked spreadsheet above."}</p>`;
+}
+
+// ---- CSV ----
+function parseCsv(text) {
+  text = text.replace(/^﻿/, "");
+  const first = text.split(/\r?\n/, 1)[0];
+  const d = [",", ";", "\t"].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; continue; }
+    if (c === '"') q = true;
+    else if (c === d) { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if (f !== "" || row.length) { row.push(f); rows.push(row); }
+  return rows.filter((r) => r.some((x) => x.trim() !== ""));
+}
+const YES = new Set(["yes", "y", "true", "1", "x", "✓", "✔", "beeni", "ok", "checked"]);
+function readSheet(text) {
+  const rows = parseCsv(text);
+  if (rows.length < 2) return { error: "That file has no card rows." };
+  const head = rows[0].map(norm);
+  const col = (name) => head.indexOf(name);
+  const C = { id: col("card id"), game: col("game"), checked: col("checked"), q: [1, 2, 3].map((i) => col("question " + i)), a: [1, 2, 3].map((i) => col("answer " + i)) };
+  if (C.game < 0 || C.q[0] < 0 || C.a[0] < 0 || C.checked < 0)
+    return { error: "This doesn't look like the Dánrawò card sheet: it needs the columns Card ID, Game, Question 1, Answer 1 (… Question 3, Answer 3) and Checked." };
+  const out = [], skipped = [], problems = [];
+  rows.slice(1).forEach((r, n) => {
+    const v = (i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : "");
+    const line = n + 2;
+    if (!YES.has(norm(v(C.checked)))) { skipped.push(line); return; }
+    const g = norm(v(C.game)).startsWith("p") ? "p" : norm(v(C.game)).startsWith("k") ? "k" : "";
+    const card = { id: v(C.id).replace(/\s+/g, "-"), game: g };
+    [1, 2, 3].forEach((i) => { card["q" + i] = v(C.q[i - 1]); card["a" + i] = v(C.a[i - 1]); });
+    const need = g === "p" ? ["q1", "a1"] : ["q1", "a1", "q2", "a2", "q3", "a3"];
+    if (!g) return problems.push(`row ${line}: Game should be Paríẹ̀ or Kájúẹ̀`);
+    if (!card.id) return problems.push(`row ${line}: no Card ID`);
+    if (!/^[\w-]{1,40}$/.test(card.id)) return problems.push(`row ${line}: Card ID "${card.id}" should be letters and numbers only`);
+    const miss = need.filter((k) => !card[k]);
+    if (miss.length) return problems.push(`row ${line}: ${miss.map((k) => (k[0] === "q" ? "Question " : "Answer ") + k[1]).join(", ")} empty`);
+    if (out.some((c) => c.id === card.id)) return problems.push(`row ${line}: Card ID ${card.id} is used twice`);
+    out.push(card);
+  });
+  return { cards: out, skipped, problems };
+}
+$("file").addEventListener("change", async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  $("e").textContent = "";
+  const res = readSheet(await file.text());
+  e.target.value = "";
+  if (res.error) { pending = null; $("preview").innerHTML = `<div class="preview"><p class="warn">${esc(res.error)}</p></div>`; return; }
+  pending = res.cards;
+  const n = (g) => res.cards.filter((c) => c.game === g).length;
+  const isNew = res.cards.filter((c) => !cards.some((x) => x.id === c.id)).length;
+  $("preview").innerHTML = `<div class="preview">
+    <p><b>${esc(file.name)}</b>: ${res.cards.length ? `ready to load <b>${n("p")} Paríẹ̀</b> and <b>${n("k")} Kájúẹ̀</b> cards marked yes (${isNew} new, ${res.cards.length - isNew} already here, which will be updated).` : "no rows are marked yes in the Checked column."}</p>
+    ${res.skipped.length ? `<p>${res.skipped.length} rows not marked yes in Checked will be left out.</p>` : ""}
+    ${res.problems.length ? `<p class="warn">${res.problems.length} checked ${res.problems.length === 1 ? "row has a problem and" : "rows have problems and"} won't load:</p><p class="warn" style="font-weight:400">${res.problems.slice(0, 8).map(esc).join("<br>")}${res.problems.length > 8 ? "<br>…" : ""}</p>` : ""}
+    ${res.cards.length ? `<button class="primary" id="go">Load ${res.cards.length} cards</button> <button id="cancel">Cancel</button>` : ""}</div>`;
+});
+async function upload(b) {
+  b.disabled = true; $("cancel").disabled = true;
+  let loaded = 0, changed = 0;
+  for (let i = 0; i < pending.length; i += 200) {
+    b.textContent = `Loading… ${Math.min(i + 200, pending.length)} of ${pending.length}`;
+    const r = await api("POST", "/api/admin/cards/import", { cards: pending.slice(i, i + 200) });
+    if (!r.ok) { $("e").textContent = (r.message || "Loading stopped.") + (loaded ? ` ${loaded} cards were loaded before it stopped; choose the file again to finish.` : ""); b.disabled = false; b.textContent = "Try again"; $("cancel").disabled = false; return; }
+    loaded += r.loaded; changed += r.changed;
+  }
+  pending = null; $("preview").innerHTML = "";
+  toast(`${loaded} cards loaded ✓ (${changed} new or changed)`);
+  load();
+}
+document.addEventListener("input", (e) => { if (e.target.id === "q") draw(); });
+document.addEventListener("change", (e) => { if (["g", "st"].includes(e.target.id)) draw(); });
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "go") return upload(b);
+  if (b.id === "cancel") { pending = null; $("preview").innerHTML = ""; return; }
+  if (b.id === "dl") return download();
+  const id = b.dataset.off || b.dataset.on; if (!id) return;
+  b.disabled = true;
+  const r = await api("POST", "/api/admin/cards/active", { id, active: !!b.dataset.on });
+  if (!r.ok) { b.disabled = false; $("e").textContent = r.message || "That didn't work."; return; }
+  toast(b.dataset.on ? "Back in use ✓" : "Taken out of use ✓");
+  load();
+});
+function download() {
+  const cell = (v) => { const s = String(v ?? ""); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const head = ["Card ID", "Game", "Question 1", "Answer 1", "Question 2", "Answer 2", "Question 3", "Answer 3", "Checked", "In use"];
+  const lines = cards.map((c) => [c.id, GAME[c.game], c.q1, c.a1, c.q2, c.a2, c.q3, c.a3, "yes", c.active ? "yes" : "no"].map(cell).join(","));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + [head.join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = "danrawo-cards.csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+load();
+}
+</script>
+</body>
+</html>

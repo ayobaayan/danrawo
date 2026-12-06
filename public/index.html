@@ -138,12 +138,12 @@ st.log=[{t:h(10,12),city:'Ìbàdàn',loc:'Bodija market',game:'p',card:'p1',mark
 {t:h(11,5),city:'Ìbàdàn',loc:'Dugbe',game:'p',card:'p2',marks:['c'],out:'check',paid:0,note:'Said an Ẹ̀gbá version',sample:1}]}
 const rid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));
 // Sync: every real (non-sample) play has an id, u (last change, ms) and s (1 = the server has this version).
-st.del=st.del||[];st.used=st.used||[];st.since=st.since||0;
+st.del=st.del||[];st.used=st.used||[];st.since=st.since||0;st.cardsSince=st.cardsSince||0;
 st.log.forEach(l=>{if(!l.sample&&!l.id){l.id=rid();l.u=l.t;l.s=0}});
 const touch=l=>{l.u=Date.now();l.s=0};
 let ui={view:'home',play:null,addK:false};
 let me=null;
-const save=()=>{try{localStorage.setItem(K,JSON.stringify({rep:st.rep,city:st.city,loc:st.loc,float:st.float,cards:st.cards,log:st.log,del:st.del,used:st.used,since:st.since}))}catch(e){}};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify({rep:st.rep,city:st.city,loc:st.loc,float:st.float,cards:st.cards,log:st.log,del:st.del,used:st.used,since:st.since,cardsSince:st.cardsSince}))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const naira=n=>'₦'+Number(n||0).toLocaleString('en-NG');
 const mkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)};
@@ -192,7 +192,7 @@ ${list.length?`<ul class="plays">${list.map(l=>`<li><span class="tm">${new Date(
 <span class="acts">${l.out==='check'?`<button data-ok="${l.t}">Producer said yes: paid by transfer</button><button data-nok="${l.t}">Producer said no</button>`:''}<button data-del="${l.t}">${ui.del===l.t?'Tap again to delete':'Delete'}</button></span></li>`).join('')}</ul>`:'<p class="empty">No plays yet. Pick a game above when a respondent is ready.</p>'}
 <div class="tools"><button class="primary" id="copy">Copy report for WhatsApp</button><button id="cards">Question cards (${st.cards.p.length+st.cards.k.length})</button>${st.log.some(l=>l.sample)?'<button id="clr">Clear sample plays</button>':''}</div>
 <p class="note">Plays are saved on this phone and sent to the producer whenever you have data. Copy report for WhatsApp is a backup. Cards are checked by city: a card used anywhere in a city this month shows as used there. Every naira paid must be on camera. Prizes are for adults (18+) only, one play per person per month.</p>
-${me?`<div class="acct"><span>Signed in as <b>${esc(me.name||me.email)}</b></span>${me.admin?'<a href="/plays">All plays</a><a href="/admin">Manage reporters</a>':''}<button id="signout">Sign out</button></div>`:''}
+${me?`<div class="acct"><span>Signed in as <b>${esc(me.name||me.email)}</b></span>${me.admin?'<a href="/plays">All plays</a><a href="/cards">Cards</a><a href="/admin">Manage reporters</a>':''}<button id="signout">Sign out</button></div>`:''}
 </div>`}
 
 function stage(){
@@ -219,14 +219,20 @@ return `<div class="wrap">${head}<div class="result ${o}">${msg}${g==='k'?`<p>${
 <div><label for="note">Note for the producer (place, who, anything to check)</label><textarea id="note" rows="2">${esc(p.note)}</textarea></div>
 <div class="row"><button class="primary" id="savep" style="min-height:56px">${o==='win'?'Paid on camera: save play':'Save play'}</button><button id="redo">Change last mark</button></div></div>`}
 
-function cardsView(){
+function cardsView(){const bank=st.cards.p.some(c=>c.b)||st.cards.k.some(c=>c.b);
 return `<div class="wrap"><div class="top"><h1 style="margin:8px 0">Question cards</h1><button id="back">Done</button></div>
-<p style="margin:0;color:var(--mute)">Use only cards from the producer. Have a native speaker check wording and tone marks. A ✓ means the card is still fresh in ${here()} this month.</p>
-<h2>Paríẹ̀ 1K: proverbs</h2><ul class="cardlist">${st.cards.p.map(c=>`<li><span>${usedHere('p',c.id)?'':'✓ '}<b>${esc(c.q)}</b><br><small>${esc(c.a)}</small></span><button data-rm="p:${c.id}">Remove</button></li>`).join('')}</ul>
+<p style="margin:0;color:var(--mute)">${bank?'Cards from the producer arrive by themselves when you have data.':'Use only cards from the producer. Have a native speaker check wording and tone marks.'} A ✓ means the card is still fresh in ${here()} this month (no reporter has used it there). A card is picked at random for each play.</p>
+<div style="margin-top:14px"><label for="cq">Find a card</label><input id="cq" type="search" value="${esc(ui.cq||'')}" placeholder="Search questions and answers" autocomplete="off"></div>
+<h2>Paríẹ̀ 1K: proverbs <small style="font-weight:400;color:var(--mute)">${fresh('p').length} of ${st.cards.p.length} fresh</small></h2><div id="plist">${cardList('p')}</div>
 <form class="addform" id="addp"><b>Add a Paríẹ̀ card</b><div><label for="pq">First half (reporter reads)</label><input id="pq" required></div><div><label for="pa">Accepted answer</label><input id="pa" required></div><button class="primary">Add card</button></form>
-<h2>Kájúẹ̀ 3K: sets of three</h2><ul class="cardlist">${st.cards.k.map(c=>`<li><span>${usedHere('k',c.id)?'':'✓ '}${c.qs.map(x=>`<b>${esc(x.q)}</b> <small>(${esc(x.a)})</small>`).join('<br>')}</span><button data-rm="k:${c.id}">Remove</button></li>`).join('')}</ul>
+<h2>Kájúẹ̀ 3K: sets of three <small style="font-weight:400;color:var(--mute)">${fresh('k').length} of ${st.cards.k.length} fresh</small></h2><div id="klist">${cardList('k')}</div>
 <form class="addform" id="addk"><b>Add a Kájúẹ̀ set</b>${[1,2,3].map(i=>`<div class="row"><div><label for="kq${i}">Question ${i}</label><input id="kq${i}" required></div><div><label for="ka${i}">Answer ${i}</label><input id="ka${i}" required></div></div>`).join('')}<button class="primary">Add set</button></form>
-<div class="tools"><button id="restore">Put back the starter cards</button></div></div>`}
+${bank?'':'<div class="tools"><button id="restore">Put back the starter cards</button></div>'}</div>`}
+const SHOW=25;
+function cardList(g){const q=norm(ui.cq||'');const all=st.cards[g].filter(c=>!q||norm(g==='p'?c.q+' '+c.a:c.qs.map(x=>x.q+' '+x.a).join(' ')).includes(q));
+const list=all.slice(0,SHOW);
+return `<ul class="cardlist">${list.map(c=>`<li><span>${usedHere(g,c.id)?'':'✓ '}${g==='p'?`<b>${esc(c.q)}</b><br><small>${esc(c.a)}</small>`:c.qs.map(x=>`<b>${esc(x.q)}</b> <small>(${esc(x.a)})</small>`).join('<br>')}</span><button data-rm="${g}:${c.id}">Remove</button></li>`).join('')}</ul>
+${all.length>SHOW?`<p class="empty" style="padding:8px 0">Showing ${SHOW} of ${all.length}. Search to find others.</p>`:all.length?'':'<p class="empty">No cards match.</p>'}`}
 
 let timer=null;
 function stopTimer(){if(timer){cancelAnimationFrame(timer.raf);timer=null}}
@@ -241,7 +247,7 @@ timer.raf=requestAnimationFrame(tick)};timer={raf:requestAnimationFrame(tick)}}
 
 function render(){stopTimer();app.innerHTML=ui.view==='play'?'<div class="stage">'+stage()+'</div>':ui.view==='cards'?cardsView():home();document.body.style.overflow=ui.view==='play'?'hidden':''}
 function startPlay(g){if(!st.cards[g].length){toast('No cards for this game. Add some first.');return}
-const f=fresh(g);ui.play={game:g,step:'check',ck:[0,0,0,0],card:(f[0]||st.cards[g][0]).id,i:0,marks:[],peek:false,note:''};ui.view='play';render();scrollTo(0,0)}
+const f=fresh(g),pool=f.length?f:st.cards[g];ui.play={game:g,step:'check',ck:[0,0,0,0],card:pool[Math.floor(Math.random()*pool.length)].id,i:0,marks:[],peek:false,note:''};ui.view='play';render();scrollTo(0,0)}
 function report(){const m=month().slice().sort((a,b)=>a.t-b.t),d=new Date();
 const lines=m.map(l=>`${new Date(l.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} ${new Date(l.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · ${where(l)} · ${GAME[l.game].name} · ${label(l.game,l.card,l.lab)} · ${OUT[l.out]}${l.paid?' '+naira(l.paid):''}${l.note?' · '+l.note:''}`);
 return `Dánrawò report: ${st.rep||'Reporter'}, ${d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}
@@ -256,7 +262,8 @@ if(t.id==='rep'){st.rep=t.value;save()}
 if(t.id==='city'){st.city=t.value;save()}
 if(t.id==='loc'){st.loc=t.value;save()}
 if(t.id==='float'){st.float=Math.max(0,+t.value||0);save()}
-if(t.id==='note'&&ui.play)ui.play.note=t.value});
+if(t.id==='note'&&ui.play)ui.play.note=t.value;
+if(t.id==='cq'){ui.cq=t.value;document.getElementById('plist').innerHTML=cardList('p');document.getElementById('klist').innerHTML=cardList('k')}});
 app.addEventListener('change',e=>{const t=e.target;
 if(t.id==='city'){st.city=t.value.trim();save();render()}
 if(t.id==='float'){render();sync()}
@@ -282,7 +289,7 @@ case'quit':ui.view='home';ui.play=null;render();break;
 case'begin':p.step='q';render();break;
 case'peek':{p.peek=!p.peek;const c=cardById(p.game,p.card),qa=p.game==='p'?c:c.qs[p.i];b.setAttribute('aria-expanded',p.peek);b.textContent=p.peek?'Hide answer':'Show answer (keep it off camera)';const old=b.nextElementSibling;if(old)old.remove();if(p.peek){const a=document.createElement('div');a.className='ans';a.textContent=qa.a;b.after(a)}}break;
 case'go':startTimer();break;
-case'swap':{const all=st.cards[p.game],f=fresh(p.game),pool=f.length>1?f:all;const i=pool.findIndex(c=>c.id===p.card);p.card=pool[(i+1)%pool.length].id;p.peek=false;render()}break;
+case'swap':{const all=st.cards[p.game],f=fresh(p.game),pool=(f.length>1?f:all).filter(c=>c.id!==p.card);if(pool.length)p.card=pool[Math.floor(Math.random()*pool.length)].id;p.peek=false;render()}break;
 case'redo':p.marks.pop();p.step='q';p.i=p.marks.length;p.peek=false;render();break;
 case'savep':{const o=outcome(p.game,p.marks),t=Date.now();st.log.push({id:rid(),t,u:t,s:0,rep:st.rep.trim(),lab:label(p.game,p.card),city:st.city.trim(),loc:st.loc.trim(),game:p.game,card:p.card,marks:p.marks,out:o,paid:o==='win'?GAME[p.game].prize:0,note:p.note.trim()});save();sync();ui.play=null;ui.view='home';render();scrollTo(0,0);toast(o==='win'?'Saved. Well done!':'Play saved')}break}});
 
@@ -290,11 +297,17 @@ case'savep':{const o=outcome(p.game,p.marks),t=Date.now();st.log.push({id:rid(),
 const unsent=()=>st.log.filter(l=>!l.sample&&l.id&&!l.s).length+st.del.length;
 function syncLine(){if(!me)return'';const n=unsent();
 return `<p class="sync ${n?'wait':''}">${n?`${n} ${n===1?'change':'changes'} waiting to send. ${navigator.onLine?'Sending…':'They\'ll go when you have data.'}`:'✓ All plays sent to the producer'}</p>`}
+// Cards from the producer (id "b-…"): add or update them, drop ones taken out of use.
+// Once the producer's cards arrive for a game, the starter examples for it go.
+function mergeCards(list){for(const c of list){const g=c.game;if(!st.cards[g])continue;const i=st.cards[g].findIndex(x=>x.id===c.id);
+if(!c.active){if(i>=0)st.cards[g].splice(i,1);continue}
+const card=g==='p'?{id:c.id,q:c.q,a:c.a,b:1}:{id:c.id,qs:c.qs,b:1};if(i>=0)st.cards[g][i]=card;else st.cards[g].push(card)}
+for(const g of['p','k'])if(st.cards[g].some(c=>c.b)){const ids=STARTER[g].map(c=>c.id);st.cards[g]=st.cards[g].filter(c=>!ids.includes(c.id))}}
 let syncing=false,again=false;
 async function sync(){if(!me)return;if(syncing){again=true;return}syncing=true;
 try{const dirty=st.log.filter(l=>!l.sample&&l.id&&!l.s).slice(0,200),dels=st.del.slice(0,200);
 const sent=new Map(dirty.map(l=>[l.id,l.u]));
-const r=await fetch('/api/plays/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({since:st.since,float:st.float,deleted:dels,
+const r=await fetch('/api/plays/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({since:st.since,cardsSince:st.cardsSince,float:st.float,deleted:dels,
 plays:dirty.map(l=>({id:l.id,t:l.t,u:l.u,rep:l.rep||st.rep,city:l.city,loc:l.loc,game:l.game,card:l.card,lab:l.lab||label(l.game,l.card),marks:l.marks,out:l.out,paid:l.paid,note:l.note}))})});
 if(r.status===401){location.replace('/signin');return}
 const j=await r.json();if(!j.ok)throw new Error(j.error);
@@ -304,7 +317,7 @@ for(const sp of j.plays){const i=st.log.findIndex(l=>l.id===sp.id),loc=st.log[i]
 if(loc&&!loc.s&&loc.u>sp.u)continue; // a newer change here is still to be sent
 if(sp.deleted){if(i>=0)st.log.splice(i,1);continue}
 const{deleted,...rest}=sp;if(loc)Object.assign(loc,rest,{s:1});else if(!st.del.some(d=>d.id===sp.id))st.log.push({...rest,s:1})}
-st.used=j.used||[];st.since=Math.max(0,j.now-5000);save();
+st.used=j.used||[];st.since=Math.max(0,j.now-5000);if(j.cards){mergeCards(j.cards);st.cardsSince=Math.max(0,j.now-5000)}save();
 if(ui.view==='home'&&!document.querySelector('input:focus,textarea:focus'))render();else{const x=document.querySelector('.sync');if(x)x.outerHTML=syncLine()}
 if(unsent()&&(dirty.length===200||dels.length===200))again=true}
 catch(e){const x=document.querySelector('.sync');if(x)x.outerHTML=syncLine()}
