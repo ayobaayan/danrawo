@@ -256,9 +256,9 @@ return `<div class="wrap"><div class="top"><h1 style="margin:8px 0">Question car
 <p style="margin:0;color:var(--mute)">${bank?'Cards from the producer arrive by themselves when you have data.':'Use only cards from the producer. Have a native speaker check wording and tone marks.'} A ✓ means the card is still fresh in ${here()} this month (no reporter has used it there). A card is picked at random for each play.</p>
 <div style="margin-top:14px"><label for="cq">Find a card</label><input id="cq" type="search" value="${esc(ui.cq||'')}" placeholder="Search questions and answers" autocomplete="off"></div>
 <h2>Paríẹ̀: proverbs <small style="font-weight:400;color:var(--mute)">${fresh('p').length} of ${st.cards.p.length} fresh</small></h2><div id="plist">${cardList('p')}</div>
-<form class="addform" id="addp"><b>Add a Paríẹ̀ proverb</b><div><label for="pq">First half (reporter reads)</label><input id="pq" required></div><div><label for="pa">Accepted answer</label><input id="pa" required></div><button class="primary">Add card</button></form>
+${me&&me.admin?`<form class="addform" id="addp"><b>Add a Paríẹ̀ proverb</b><small style="color:var(--mute)">Goes to every reporter's phone. Have a native speaker check it first.</small><div><label for="pq">First half (reporter reads)</label><input id="pq" required></div><div><label for="pa">Accepted answer</label><input id="pa" required></div><button class="primary">Add proverb</button></form>`:''}
 <h2>Kájúẹ̀: questions <small style="font-weight:400;color:var(--mute)">${fresh('k').length} of ${st.cards.k.length} fresh</small></h2><div id="klist">${cardList('k')}</div>
-<form class="addform" id="addk"><b>Add a Kájúẹ̀ question</b><div><label for="kq">Question (reporter reads)</label><input id="kq" required></div><div><label for="ka">Accepted answer</label><input id="ka" required></div><button class="primary">Add question</button></form>
+${me&&me.admin?`<form class="addform" id="addk"><b>Add a Kájúẹ̀ question</b><small style="color:var(--mute)">Goes to every reporter's phone. Have a native speaker check it first.</small><div><label for="kq">Question (reporter reads)</label><input id="kq" required></div><div><label for="ka">Accepted answer</label><input id="ka" required></div><button class="primary">Add question</button></form>`:''}
 ${bank?'':'<div class="tools"><button id="restore">Put back the starter cards</button></div>'}</div>`}
 const SHOW=25;
 function cardList(g){const q=norm(ui.cq||'');const all=st.cards[g].filter(c=>!q||norm(g==='p'?c.q+' '+c.a:kqs(c).map(x=>x.q+' '+x.a).join(' ')).includes(q));
@@ -297,10 +297,13 @@ app.addEventListener('change',e=>{const t=e.target;
 if(t.id==='city'){st.city=t.value.trim();save();render()}
 if(t.id==='float'){render();sync()}
 if(t.dataset.ck!=null){ui.play.ck[+t.dataset.ck]=t.checked?1:0;document.getElementById('begin').disabled=!ui.play.ck.every(Boolean)}});
-app.addEventListener('submit',e=>{e.preventDefault();const id='c'+Date.now(),v=x=>document.getElementById(x).value.trim();
-if(e.target.id==='addp'){st.cards.p.push({id,q:v('pq'),a:v('pa')});toast('Paríẹ̀ card added')}
-if(e.target.id==='addk'){st.cards.k.push({id,q:v('kq'),a:v('ka')});toast('Kájúẹ̀ question added')}
-save();render()});
+// Admins only: a typed-in question goes to the producer's bank, and from there to every phone.
+app.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,g=f.id==='addp'?'p':f.id==='addk'?'k':'';if(!g||!me||!me.admin)return;
+const v=x=>document.getElementById(x).value.trim(),btn=f.querySelector('button');btn.disabled=true;
+let r;try{r=await fetch('/api/admin/cards/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:g,q:v(g+'q'),a:v(g+'a')})}).then(x=>x.json())}catch(_){r={message:'No connection. Try again when you have data.'}}
+btn.disabled=false;if(!r||!r.ok)return toast((r&&r.message)||'That didn\'t work.');
+toast({added:'Added for every reporter ✓',back:'That one was taken out: it\'s back in use ✓',updated:'Already there: answer updated ✓',same:'That question is already there'}[r.status]||'Added ✓');
+f.reset();await sync();render()});
 app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,p=ui.play;
 if(d.go)return startPlay(d.go);
 if(d.del){const t=+d.del;if(ui.del===t){const x=st.log.find(l=>l.t===t);if(x&&x.id&&!x.sample)st.del.push({id:x.id,u:Date.now()});st.log=st.log.filter(l=>l.t!==t);ui.del=null;save();sync();toast('Play deleted')}else{ui.del=t;setTimeout(()=>{if(ui.del===t){ui.del=null;ui.view==='home'&&render()}},4000)}return render()}

@@ -52,6 +52,9 @@ input[type=search],select{display:block;width:100%;margin-top:4px;font-size:16px
 .empty{color:var(--mute);padding:16px 0;display:block}
 .err{color:var(--redt);font-weight:600;min-height:1.5em;margin:10px 0 0}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.adds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
+.adds form{display:grid;gap:8px;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+.adds input{display:block;width:100%;margin-top:4px;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;transition:opacity .3s;white-space:nowrap}
 @media(max-width:600px){.filters{grid-template-columns:1fr 1fr}.filters .s{grid-column:1/-1}}
 </style>
@@ -73,6 +76,20 @@ input[type=search],select{display:block;width:100%;margin-top:4px;font-size:16px
   </ol>
   <label class="file">Choose CSV file<input type="file" id="file" accept=".csv,text/csv"></label>
   <div id="preview"></div>
+</div>
+<div class="box">
+  <b>Add one question</b>
+  <p class="sub" style="font-size:15px">Type it in and it goes to every reporter's phone the next time it has data. Have a native speaker check the wording and tone marks first.</p>
+  <div class="adds">
+    <form id="addp"><b>Add a Paríẹ̀ proverb</b>
+      <div><label class="l" for="pq">First half (reporter reads)</label><input id="pq" required autocomplete="off"></div>
+      <div><label class="l" for="pa">Accepted answer</label><input id="pa" required autocomplete="off"></div>
+      <button class="primary">Add proverb</button></form>
+    <form id="addk"><b>Add a Kájúẹ̀ question</b>
+      <div><label class="l" for="kq">Question (reporter reads)</label><input id="kq" required autocomplete="off"></div>
+      <div><label class="l" for="ka">Accepted answer</label><input id="ka" required autocomplete="off"></div>
+      <button class="primary">Add question</button></form>
+  </div>
 </div>
 <p class="err" id="e" role="alert"></p>
 
@@ -208,6 +225,17 @@ async function upload(b) {
   load();
 }
 document.addEventListener("input", (e) => { if (e.target.id === "q") draw(); });
+document.addEventListener("submit", async (e) => {
+  const f = e.target, g = f.id === "addp" ? "p" : f.id === "addk" ? "k" : "";
+  if (!g) return;
+  e.preventDefault();
+  const b = f.querySelector("button"); b.disabled = true; $("e").textContent = "";
+  const r = await api("POST", "/api/admin/cards/add", { game: g, q: $(g + "q").value.trim(), a: $(g + "a").value.trim() });
+  b.disabled = false;
+  if (!r.ok) { $("e").textContent = r.message || "That didn't work."; return; }
+  toast({ added: "Added for every reporter ✓", back: "That one was taken out: it's back in use ✓", updated: "Already there: answer updated ✓", same: "That question is already there" }[r.status] || "Added ✓");
+  f.reset(); load();
+});
 document.addEventListener("change", (e) => { if (["g", "st"].includes(e.target.id)) draw(); });
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
