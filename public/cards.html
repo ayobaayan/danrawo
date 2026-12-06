@@ -69,7 +69,7 @@ input[type=search],select{display:block;width:100%;margin-top:4px;font-size:16px
   <ol>
     <li>Keep the cards in a spreadsheet with the columns <b>Game</b> (Paríẹ̀ or Kájúẹ̀), <b>Question</b> and <b>Answer</b>, one question per row, checked by a native speaker. Kájúẹ̀ questions are dealt three at a time on the phone.</li>
     <li>Save it as <b>CSV UTF-8</b> (Excel: File → Save As → CSV UTF-8. Google Sheets: File → Download → CSV).</li>
-    <li>Choose the file here. Uploading the whole list again after edits updates changed cards and takes out the ones you deleted. (The older sheet with Card ID and Checked columns also works: only rows marked <b>yes</b> load.)</li>
+    <li>Choose the file here. The file can hold just your new questions: they are added, and nothing already here is taken out. A question already here with a changed answer gets the new answer. To stop using a question, find it in the list below and press <b>Take out of use</b>. (The older sheet with Card ID and Checked columns also works: only rows marked <b>yes</b> load.)</li>
   </ol>
   <label class="file">Choose CSV file<input type="file" id="file" accept=".csv,text/csv"></label>
   <div id="preview"></div>
@@ -188,11 +188,8 @@ $("file").addEventListener("change", async (e) => {
   pending = res.cards;
   const n = (g) => res.cards.filter((c) => c.game === g).length;
   const isNew = res.cards.filter((c) => !cards.some((x) => x.id === c.id)).length;
-  const ids = new Set(res.cards.map((c) => c.id));
-  const others = cards.filter((c) => c.active && !ids.has(c.id));
   $("preview").innerHTML = `<div class="preview">
-    <p><b>${esc(file.name)}</b>: ${res.cards.length ? `ready to load <b>${n("p")} Paríẹ̀</b> and <b>${n("k")} Kájúẹ̀</b> ${res.cards.some((c) => c.game === "k" && !c.q2) ? "questions" : "cards"}${res.skipped.length ? " marked yes" : ""} (${isNew} new, ${res.cards.length - isNew} already here, which will be updated).` : "no rows are marked yes in the Checked column."}</p>
-    ${others.length && res.cards.length ? `<p><label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" id="full" ${res.fullList ? "checked" : ""} style="width:20px;height:20px;margin-top:2px"> This file is the full card list: take the ${others.length} cards that aren't in it out of use</label></p>` : ""}
+    <p><b>${esc(file.name)}</b>: ${res.cards.length ? `ready to load <b>${n("p")} Paríẹ̀</b> and <b>${n("k")} Kájúẹ̀</b> ${res.cards.some((c) => c.game === "k" && !c.q2) ? "questions" : "cards"}${res.skipped.length ? " marked yes" : ""}.<br>${isNew ? `<b>${isNew} new</b> ${isNew === 1 ? "question" : "questions"} will be added.` : "No new questions in this file."}${res.cards.length - isNew ? ` ${res.cards.length - isNew} ${res.cards.length - isNew === 1 ? "is" : "are"} already here: any changed answers will be updated.` : ""} Nothing already here is taken out.` : "no rows are marked yes in the Checked column."}</p>
     ${res.skipped.length ? `<p>${res.skipped.length} rows not marked yes in Checked will be left out.</p>` : ""}
     ${res.problems.length ? `<p class="warn">${res.problems.length} checked ${res.problems.length === 1 ? "row has a problem and" : "rows have problems and"} won't load:</p><p class="warn" style="font-weight:400">${res.problems.slice(0, 8).map(esc).join("<br>")}${res.problems.length > 8 ? "<br>…" : ""}</p>` : ""}
     ${res.cards.length ? `<button class="primary" id="go">Load ${res.cards.length} cards</button> <button id="cancel">Cancel</button>` : ""}</div>`;
@@ -206,17 +203,8 @@ async function upload(b) {
     if (!r.ok) { $("e").textContent = (r.message || "Loading stopped.") + (loaded ? ` ${loaded} cards were loaded before it stopped; choose the file again to finish.` : ""); b.disabled = false; b.textContent = "Try again"; $("cancel").disabled = false; return; }
     loaded += r.loaded; changed += r.changed;
   }
-  let retired = 0;
-  if ($("full") && $("full").checked) {
-    const ids = new Set(pending.map((c) => c.id));
-    const old = cards.filter((c) => c.active && !ids.has(c.id)).map((c) => c.id);
-    for (let i = 0; i < old.length; i += 500) {
-      const r = await api("POST", "/api/admin/cards/retire", { ids: old.slice(i, i + 500) });
-      if (r.ok) retired += r.retired;
-    }
-  }
   pending = null; $("preview").innerHTML = "";
-  toast(`${loaded} cards loaded ✓${retired ? `, ${retired} taken out` : ""}`);
+  toast(changed ? `${changed} ${changed === 1 ? "question" : "questions"} added or updated ✓` : "Nothing new: all these questions were already here ✓");
   load();
 }
 document.addEventListener("input", (e) => { if (e.target.id === "q") draw(); });
