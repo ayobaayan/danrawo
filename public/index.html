@@ -203,8 +203,8 @@ ${list.length?`<ul class="plays">${list.map(l=>`<li><span class="tm">${new Date(
 <span class="q"><b>${GAME[l.game].name}</b> · ${esc(where(l))}${l.sample?' · sample':''}<small>${esc(label(l.game,l.card,l.lab))}${l.note?' — '+esc(l.note):''}</small></span>
 <span class="tag ${l.out}">${OUT[l.out]}${l.paid?' '+naira(l.paid):''}</span>
 <span class="acts">${l.out==='check'?`<button data-ok="${l.t}">Producer said yes: paid by transfer</button><button data-nok="${l.t}">Producer said no</button>`:''}<button data-del="${l.t}">${ui.del===l.t?'Tap again to delete':'Delete'}</button></span></li>`).join('')}</ul>`:'<p class="empty">No plays yet. Pick a game above when a respondent is ready.</p>'}
-<div class="tools"><button class="primary" id="copy">Copy report for WhatsApp</button><button id="cards">Question cards (${st.cards.p.length+st.cards.k.length})</button>${st.log.some(l=>l.sample)?'<button id="clr">Clear sample plays</button>':''}</div>
-<p class="note">Plays are saved on this phone and sent to the producer whenever you have data. Copy report for WhatsApp is a backup. Cards are checked by city: a card used anywhere in a city this month shows as used there. Every naira paid must be on camera. Prizes are for adults (18+) only, one play per person per month.</p>
+<div class="tools"><button id="cards">Question cards (${st.cards.p.length+st.cards.k.length})</button>${st.log.some(l=>l.sample)?'<button id="clr">Clear sample plays</button>':''}</div>
+<p class="note">Plays are saved on this phone and sent to the producer whenever you have data. Cards are checked by city: a card used anywhere in a city this month shows as used there. Every naira paid must be on camera. Prizes are for adults (18+) only, one play per person per month.</p>
 ${me?`<div class="acct"><span>Signed in as <b>${esc(me.name||me.email)}</b></span>${me.admin?'<a href="/plays">All plays</a><a href="/cards">Cards</a><a href="/admin">Manage reporters</a>':''}<button id="signout">Sign out</button></div>`:''}
 </div>`}
 
@@ -266,14 +266,6 @@ if(d)return d;const all=sets('k').filter(c=>!not.includes(c.id));return all.leng
 const f=fresh('p').filter(c=>!not.includes(c.id)),pool=f.length?f:st.cards.p.filter(c=>!not.includes(c.id));return pool.length?pool[Math.floor(Math.random()*pool.length)].id:null}
 function startPlay(g){if(!st.cards[g].length){toast('No cards for this game. Add some first.');return}
 const card=pickCard(g);if(!card){toast('Not enough Kájúẹ̀ questions. Ask the producer for more.');return}ui.play={game:g,step:'check',ck:[0,0,0,0],card,i:0,marks:[],peek:false,note:''};ui.view='play';render();scrollTo(0,0)}
-function report(){const m=month().slice().sort((a,b)=>a.t-b.t),d=new Date();
-const lines=m.map(l=>`${new Date(l.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} ${new Date(l.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · ${where(l)} · ${GAME[l.game].name} · ${label(l.game,l.card,l.lab)} · ${OUT[l.out]}${l.paid?' '+naira(l.paid):''}${l.note?' · '+l.note:''}`);
-return `Dánrawò report: ${st.rep||'Reporter'}, ${d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}
-Plays: ${m.length} (Paríẹ̀ ${m.filter(l=>l.game==='p').length}, Kájúẹ̀ ${m.filter(l=>l.game==='k').length})
-Paid: ${naira(paidMonth())} of ${naira(st.float)} float, ${naira(st.float-paidMonth())} left
-Waiting for producer: ${m.filter(l=>l.out==='check').length}
-
-${lines.join('\n')||'No plays yet.'}`}
 
 app.addEventListener('input',e=>{const t=e.target;
 if(t.id==='rep'){st.rep=t.value;save()}
@@ -298,7 +290,6 @@ if(d.rm){const[g,id]=d.rm.split(':');st.cards[g]=st.cards[g].filter(c=>c.id!==id
 if(d.m){p.marks[p.i]=d.m;if(p.game==='k'&&p.i<2){p.i++;p.peek=false}else p.step='result';return render()}
 switch(b.id){
 case'signout':b.disabled=true;try{await fetch('/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(err){}location.replace('/signin');break;
-case'copy':try{await navigator.clipboard.writeText(report());toast('Report copied. Paste it in the WhatsApp group')}catch(err){toast('Copy was blocked. Long-press to copy instead')}break;
 case'cards':ui.view='cards';render();scrollTo(0,0);break;
 case'back':ui.view='home';render();break;
 case'clr':st.log=st.log.filter(l=>!l.sample);save();render();break;

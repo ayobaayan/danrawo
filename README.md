@@ -9,7 +9,7 @@ Sign-in works the same way as **Kíláàsì LMS**, with reporters in the place o
 - People in **`ADMIN_EMAILS`** are always admins and can't be locked out.
 - Anyone not on the list gets "This email isn't on the Dánrawò reporters list" and never sees the quiz. The quiz page holds the answers, so a middleware checks sign-in before serving any page.
 
-Plays are saved on each reporter's phone first, so the quiz works without data, and are sent to the server whenever the phone is online. Admins see every reporter's plays at **`/plays`** (*All plays*): monthly totals, a per-reporter table with their prize float, the **We'll check** plays waiting for a decision (Yes / No win, which then updates the reporter's phone), and a spreadsheet (CSV) download. **Copy report for WhatsApp** is still there as a backup.
+Plays are saved on each reporter's phone first, so the quiz works without data, and are sent to the server whenever the phone is online. Admins see every reporter's plays at **`/plays`** (*All plays*): monthly totals, a per-reporter table with their prize float, the **We'll check** plays waiting for a decision (Yes / No win, which then updates the reporter's phone), and a spreadsheet (CSV) download.
 
 ## What's in here
 
