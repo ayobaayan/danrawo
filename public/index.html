@@ -263,7 +263,7 @@ ${bank?'':'<div class="tools"><button id="restore">Put back the starter cards</b
 const SHOW=25;
 function cardList(g){const q=norm(ui.cq||'');const all=st.cards[g].filter(c=>!q||norm(g==='p'?c.q+' '+c.a:kqs(c).map(x=>x.q+' '+x.a).join(' ')).includes(q));
 const list=all.slice(0,SHOW);
-return `<ul class="cardlist">${list.map(c=>`<li><span>${usedHere(g,c.id)?'':'✓ '}${g==='p'?`<b>${esc(c.q)}</b><br><small>${esc(c.a)}</small>`:kqs(c).map(x=>`<b>${esc(x.q)}</b> <small>(${esc(x.a)})</small>`).join('<br>')}</span><button data-rm="${g}:${c.id}">Remove</button></li>`).join('')}</ul>
+return `<ul class="cardlist">${list.map(c=>`<li><span>${usedHere(g,c.id)?'':'✓ '}${g==='p'?`<b>${esc(c.q)}</b><br><small>${esc(c.a)}</small>`:kqs(c).map(x=>`<b>${esc(x.q)}</b> <small>(${esc(x.a)})</small>`).join('<br>')}</span>${me&&me.admin?(c.b?`<button data-out="${g}:${c.id}">Take out of use</button>`:`<button data-rm="${g}:${c.id}">Remove</button>`):''}</li>`).join('')}</ul>
 ${all.length>SHOW?`<p class="empty" style="padding:8px 0">Showing ${SHOW} of ${all.length}. Search to find others.</p>`:all.length?'':'<p class="empty">No cards match.</p>'}`}
 
 let timer=null;
@@ -308,7 +308,12 @@ app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)
 if(d.go)return startPlay(d.go);
 if(d.del){const t=+d.del;if(ui.del===t){const x=st.log.find(l=>l.t===t);if(x&&x.id&&!x.sample)st.del.push({id:x.id,u:Date.now()});st.log=st.log.filter(l=>l.t!==t);ui.del=null;save();sync();toast('Play deleted')}else{ui.del=t;setTimeout(()=>{if(ui.del===t){ui.del=null;ui.view==='home'&&render()}},4000)}return render()}
 if(d.ok||d.nok){const l=st.log.find(l=>l.t===+(d.ok||d.nok));const amt=prize(l.game,l.marks||[],d.ok?'y':'n');l.out=amt>0?'win':'lose';l.paid=amt;if(d.ok&&amt)l.note=(l.note?l.note+' · ':'')+'paid by transfer';if(!l.sample)touch(l);save();sync();return render()}
-if(d.rm){const[g,id]=d.rm.split(':');st.cards[g]=st.cards[g].filter(c=>c.id!==id);save();return render()}
+if(d.rm&&me&&me.admin){const[g,id]=d.rm.split(':');st.cards[g]=st.cards[g].filter(c=>c.id!==id);save();return render()}
+// Admins: take a producer's card out of use on every phone (same as the Cards page)
+if(d.out&&me&&me.admin){const[g,id]=d.out.split(':');b.disabled=true;let r;
+try{r=await fetch('/api/admin/cards/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id.replace(/^b-/,''),active:false})}).then(x=>x.json())}catch(_){r={message:'No connection. Try again when you have data.'}}
+if(!r||!r.ok){b.disabled=false;return toast((r&&r.message)||'That didn\'t work.')}
+st.cards[g]=st.cards[g].filter(c=>c.id!==id);save();toast('Taken out on every phone ✓');sync();return render()}
 if(d.m){p.marks[p.i]=d.m;p.peek=false;
 if(p.i===0)p.step=d.m==='n'?'result':'bank';      // wrong: ends; right/check: walk away or play on
 else if(p.i===1&&d.m!=='y')p.i=2;                    // Q2 missed (or to check): last chance
@@ -344,7 +349,7 @@ return `<p class="sync ${n?'wait':''}">${n?`${n} ${n===1?'change':'changes'} wai
 function mergeCards(list){for(const c of list){const g=c.game;if(!st.cards[g])continue;const i=st.cards[g].findIndex(x=>x.id===c.id);
 if(!c.active){if(i>=0)st.cards[g].splice(i,1);continue}
 const card=g==='p'||!c.qs?{id:c.id,q:c.q,a:c.a,b:1}:{id:c.id,qs:c.qs,b:1};if(i>=0)st.cards[g][i]=card;else st.cards[g].push(card)}
-for(const g of['p','k'])if(st.cards[g].some(c=>c.b)){const ids=STARTER[g].map(c=>c.id);st.cards[g]=st.cards[g].filter(c=>!ids.includes(c.id))}}
+for(const g of['p','k'])if(st.cards[g].some(c=>c.b))st.cards[g]=st.cards[g].filter(c=>c.b)}
 let syncing=false,again=false;
 async function sync(){if(!me)return;if(syncing){again=true;return}syncing=true;
 try{const dirty=st.log.filter(l=>!l.sample&&l.id&&!l.s).slice(0,200),dels=st.del.slice(0,200);
