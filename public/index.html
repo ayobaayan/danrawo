@@ -223,7 +223,7 @@ function stage(){
 const p=ui.play,g=p.game,G=GAME[g];
 const won=p.marks[0]==='y'?BANK:0;
 const head=`<div class="top"><span class="pill ${g}">${G.name} · ${naira(BANK)} → ${naira(TOP)}</span>${p.step!=='check'?`<span class="steps">${[0,1,2].map(i=>`<i class="${p.marks[i]?p.marks[i]:i===p.i&&p.step==='q'?'on':''}"></i>`).join('')}</span>`:''}<button id="quit">Cancel</button></div>`;
-if(p.step==='check'){const items=['Consent clip is recorded: "Bẹ́ẹ̀ni, mo gbà"','Respondent is an adult (18+)','Not a friend, relative or repeat face','Has not played Dánrawò this month'];
+if(p.step==='check'){const items=['Consent clip is recorded: "Bẹ́ẹ̀ni, mo gbà"','Respondent is an adult (18+)','Not a friend, relative or repeat face','Has not played Dánrawò before'];
 return `<div class="wrap">${head}<h1>Before you play</h1><div class="checks">${items.map((t,i)=>`<label><input type="checkbox" data-ck="${i}"${p.ck[i]?' checked':''}>${t}</label>`).join('')}</div>
 <p style="margin:0;color:var(--mute)">Dialect variants count if the meaning is the same. If you're unsure, say "we'll check" and the producer decides from the footage within 48 hours.</p>
 <button class="redb" id="begin" style="min-height:60px;font-size:19px"${p.ck.every(Boolean)?'':' disabled'}>Start ${G.name}</button></div>`}
