@@ -55,6 +55,8 @@ input[type=search],select{display:block;width:100%;margin-top:4px;font-size:16px
 .adds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
 .adds form{display:grid;gap:8px;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
 .adds input{display:block;width:100%;margin-top:4px;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+.edit{display:grid;gap:8px;grid-column:2/-1}.edit input{display:block;width:100%;margin-top:4px;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+.edit .row{display:flex;gap:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;transition:opacity .3s;white-space:nowrap}
 @media(max-width:600px){.filters{grid-template-columns:1fr 1fr}.filters .s{grid-column:1/-1}}
 </style>
@@ -110,7 +112,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const norm = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
 const GAME = { p: "Paríẹ̀", k: "Kájúẹ̀" };
 const SHOW = 60;
-let cards = [], pending = null;
+let cards = [], pending = null, editing = null;
 function toast(m) { const t = $("toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.opacity = 0), 2400); }
 async function api(method, path, body) {
   try {
@@ -134,9 +136,13 @@ function draw() {
     (!q || norm([c.id, c.q1, c.a1, c.q2, c.a2, c.q3, c.a3].join(" ")).includes(q)));
   const list = all.slice(0, SHOW);
   $("list").innerHTML = all.length ? `<ul>${list.map((c) => `<li class="${c.active ? "" : "off"}"><span class="id">${esc(c.id)}</span>
-    <span class="q">${c.game === "p" ? `<b>${esc(c.q1)}</b> <small>${esc(c.a1)}</small>` : [1, 2, 3].filter((i) => c["q" + i]).map((i) => `<b>${esc(c["q" + i])}</b> <small>(${esc(c["a" + i])})</small>`).join("<br>")}</span>
-    <span class="tag ${c.game}">${GAME[c.game]}</span>
-    <span class="acts">${c.active ? `<button data-off="${esc(c.id)}">Take out of use</button>` : `<button data-on="${esc(c.id)}">Put back in use</button>`}</span></li>`).join("")}</ul>
+    ${editing === c.id ? `<form class="q edit" id="editf" data-id="${esc(c.id)}">
+      <div><label class="l" for="eq">${c.game === "p" ? "First half (reporter reads)" : "Question (reporter reads)"}</label><input id="eq" value="${esc(c.q1)}" required autocomplete="off"></div>
+      <div><label class="l" for="ea">Accepted answer</label><input id="ea" value="${esc(c.a1)}" required autocomplete="off"></div>
+      <div class="row"><button class="primary">Save</button><button type="button" id="noedit">Cancel</button></div></form>`
+    : `<span class="q">${c.game === "p" ? `<b>${esc(c.q1)}</b> <small>${esc(c.a1)}</small>` : [1, 2, 3].filter((i) => c["q" + i]).map((i) => `<b>${esc(c["q" + i])}</b> <small>(${esc(c["a" + i])})</small>`).join("<br>")}</span>
+    <span class="tag ${c.game}">${GAME[c.game]}</span>`}
+    <span class="acts">${editing === c.id ? "" : `${c.q2 ? "" : `<button data-edit="${esc(c.id)}">Edit</button>`}${c.active ? `<button data-off="${esc(c.id)}">Take out of use</button>` : `<button data-on="${esc(c.id)}">Put back in use</button>`}`}</span></li>`).join("")}</ul>
     ${all.length > SHOW ? `<p class="empty">Showing ${SHOW} of ${all.length}. Search to find others.</p>` : ""}`
     : `<p class="empty">${cards.length ? "No cards match." : "No cards yet. Load the checked spreadsheet above."}</p>`;
 }
@@ -226,6 +232,16 @@ async function upload(b) {
 }
 document.addEventListener("input", (e) => { if (e.target.id === "q") draw(); });
 document.addEventListener("submit", async (e) => {
+  if (e.target.id === "editf") {
+    e.preventDefault();
+    const f = e.target, b = f.querySelector("button.primary"); b.disabled = true; $("e").textContent = "";
+    const r = await api("POST", "/api/admin/cards/edit", { id: f.dataset.id, q: $("eq").value.trim(), a: $("ea").value.trim() });
+    b.disabled = false;
+    if (!r.ok) { $("e").textContent = r.message || "That didn't work."; return; }
+    editing = null;
+    toast({ same: "No changes", updated: "Saved: every phone gets it next time it has data ✓", reworded: "Saved as a reworded question: every phone gets it ✓" }[r.status] || "Saved ✓");
+    return load();
+  }
   const f = e.target, g = f.id === "addp" ? "p" : f.id === "addk" ? "k" : "";
   if (!g) return;
   e.preventDefault();
@@ -242,6 +258,8 @@ document.addEventListener("click", async (e) => {
   if (b.id === "go") return upload(b);
   if (b.id === "cancel") { pending = null; $("preview").innerHTML = ""; return; }
   if (b.id === "dl") return download();
+  if (b.dataset.edit) { editing = b.dataset.edit; draw(); const i = $("eq"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
+  if (b.id === "noedit") { editing = null; return draw(); }
   const id = b.dataset.off || b.dataset.on; if (!id) return;
   b.disabled = true;
   const r = await api("POST", "/api/admin/cards/active", { id, active: !!b.dataset.on });
