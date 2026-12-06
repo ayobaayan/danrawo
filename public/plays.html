@@ -67,7 +67,7 @@ li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;paddi
   <div><label for="month">Month</label><select id="month"></select></div>
   <div><label for="rep">Reporter</label><select id="rep"><option value="">Everyone</option></select></div>
   <div><label for="city">City</label><select id="city"><option value="">All cities</option></select></div>
-  <div><label for="game">Game</label><select id="game"><option value="">Both games</option><option value="p">Paríẹ̀ 1K</option><option value="k">Kájúẹ̀ 3K</option></select></div>
+  <div><label for="game">Game</label><select id="game"><option value="">Both games</option><option value="p">Paríẹ̀</option><option value="k">Kájúẹ̀</option></select></div>
   <div><label for="out">Result</label><select id="out"><option value="">All results</option><option value="win">Won</option><option value="lose">No win</option><option value="check">We'll check</option></select></div>
 </div>
 <p class="err" id="e" role="alert"></p>
@@ -152,13 +152,13 @@ function draw() {
   <h2>Plays${list.length !== data.plays.length ? ` (${list.length} of ${data.plays.length})` : ""}</h2>
   ${list.length ? `<ul>${list.map((p) => item(p, false)).join("")}</ul>` : `<p class="empty">No plays match.</p>`}
   <div class="tools"><button class="primary" id="csv"${list.length ? "" : " disabled"}>Download spreadsheet (CSV)</button></div>
-  <p class="note">Times are Nigerian time. Plays reach this page when the reporter's phone has data, so a phone that's been offline may still be holding some. Float is what each reporter has set on their phone; "Float left" turns red below ₦3,000 (one Kájúẹ̀ prize).</p>`;
+  <p class="note">Times are Nigerian time. Plays reach this page when the reporter's phone has data, so a phone that's been offline may still be holding some. Float is what each reporter has set on their phone; "Float left" turns red below ₦3,000 (one top prize).</p>`;
 }
 function item(p, decide) {
   return `<li><span class="tm">${day(p.t)}<br>${time(p.t)}</span>
   <span class="q"><b>${GAME[p.game]}</b> · ${esc(p.reporter)} · ${esc(where(p))}<small>${esc(p.lab)}${p.note ? " — " + esc(p.note) : ""}${p.decided_by ? " · decided by " + esc(p.decided_by) : ""}</small></span>
   <span class="tag ${p.out}">${OUT[p.out]}${p.paid ? " " + naira(p.paid) : ""}</span>
-  ${decide ? `<span class="acts"><button class="yes" data-d="win" data-id="${esc(p.id)}">Yes: pay ${naira(data.prizes[p.game])} by transfer</button><button data-d="lose" data-id="${esc(p.id)}">No win</button></span>` : ""}</li>`;
+  ${decide ? `<span class="acts"><button class="yes" data-d="win" data-id="${esc(p.id)}">Yes: pay ${naira(p.if_yes)} by transfer</button><button data-d="lose" data-id="${esc(p.id)}">No win</button></span>` : ""}</li>`;
 }
 function csv() {
   const cell = (v) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
@@ -182,7 +182,7 @@ document.addEventListener("click", async (e) => {
   if (b.dataset.d) {
     const win = b.dataset.d === "win";
     const p = data.plays.find((x) => x.id === b.dataset.id);
-    if (win && !confirm(`Mark this ${GAME[p.game]} play by ${p.reporter} as won?\n\nThey'll need ${naira(data.prizes[p.game])} by transfer.`)) return;
+    if (win && !confirm(`Mark this ${GAME[p.game]} play by ${p.reporter} as won?\n\nThey'll need ${naira(p.if_yes)} by transfer.`)) return;
     b.disabled = true;
     const r = await api("POST", "/api/admin/plays/decide", { id: b.dataset.id, out: b.dataset.d });
     if (!r.ok) { b.disabled = false; $("e").textContent = r.message || "That didn't work."; return; }

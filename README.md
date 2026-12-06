@@ -1,6 +1,6 @@
 # Dánrawò · danrawo.ibileworld.com
 
-Irinkerindo's phone app for the **Paríẹ̀ 1K** and **Kájúẹ̀ 3K** street quiz. Only reporters an admin has added can open it.
+Irinkerindo's phone app for the **Paríẹ̀** (proverbs) and **Kájúẹ̀** (questions) street quiz. Both games use the same prize ladder: the 1st answer right banks ₦1,000; the player can walk away with it or play on, and 1 of the next 2 right wins ₦3,000 (miss both and they leave with nothing). Only reporters an admin has added can open it.
 
 Sign-in works the same way as **Kíláàsì LMS**, with reporters in the place of teachers and no family/parent accounts:
 

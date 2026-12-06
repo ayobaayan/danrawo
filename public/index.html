@@ -70,6 +70,7 @@ input,select,textarea{display:block;width:100%;margin-top:4px;font-size:16px;pad
 .primary{background:var(--ink);color:var(--bg)}
 .redb{background:var(--red);color:#fff}
 .note{font-size:13px;color:var(--mute);margin-top:22px}
+.ladder{font-size:14px;line-height:1.5;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:14px 0 0}
 .acct{display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:28px;padding-top:14px;border-top:1px solid var(--line)}.acct b{color:var(--ink)}.acct a{color:var(--redt);font-weight:600}.acct button{min-height:36px;padding:4px 12px;font-size:14px;margin-left:auto}
 /* play screen */
 .stage{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:5}
@@ -128,7 +129,16 @@ k:[
 {id:'k3',qs:[{q:'What is 50?',a:'àádọ́ta'},{q:'What is Friday?',a:'Ẹtì'},{q:'What does "Olúwaṣeun" mean?',a:'God has done it / thanks be to God'}]},
 {id:'k4',qs:[{q:'What is 30?',a:'ọgbọ̀n'},{q:'What is Saturday?',a:'Àbámẹ́ta'},{q:'Finish: Ìgbà kan ń lọ…',a:'…ìgbà kan ń bọ̀'}]},
 {id:'k5',qs:[{q:'What is 40?',a:'ogójì'},{q:'What is Monday?',a:'Ajé'},{q:'What does the name "Ayọ̀délé" mean?',a:'joy has come home'}]}]};
-const GAME={p:{name:'Paríẹ̀',prize:1000,gloss:'"Finish it"',rule:'Finish the proverb in 60 seconds'},k:{name:'Kájúẹ̀',prize:3000,gloss:'"Can you handle it?"',rule:'3 questions, 60 seconds each. Get 2 right'}};
+const GAME={p:{name:'Paríẹ̀',gloss:'"Finish it"',rule:'Finish 3 proverbs, 60 seconds each'},k:{name:'Kájúẹ̀',gloss:'"Can you handle it?"',rule:'Answer 3 questions, 60 seconds each'}};
+// Prize ladder (both games): Q1 right banks ₦1,000. Walk away with it, or play on:
+// 1 of Q2/Q3 right wins ₦3,000 (Q3 isn't asked if Q2 is right); miss both and they leave with nothing.
+const BANK=1000,TOP=3000;
+// marks: '2' first = these rules; then y/n/c per question asked, and 'w' if they walked away after Q1.
+// Plays saved before the change have no '2' (Paríẹ̀: 1 proverb for ₦1,000; Kájúẹ̀: 2 of 3 for ₦3,000).
+// c ("we'll check") is counted as cAs: 'y' = what they win if the producer says yes, 'n' = if no.
+function prize(game,marks,cAs){const m=marks.map(x=>x==='c'?cAs:x);
+if(m[0]!=='2')return game==='p'?(m[0]==='y'?BANK:0):(m.filter(x=>x==='y').length>=2?TOP:0);
+const q=m.slice(1).filter(x=>x!=='w');if(q[0]!=='y')return 0;if(m.includes('w'))return BANK;return q[1]==='y'||q[2]==='y'?TOP:0}
 const K='irk-quiz-v1';
 const load=()=>{try{return JSON.parse(localStorage.getItem(K))||null}catch(e){return null}};
 const st=Object.assign({rep:'',city:'Ìbàdàn',loc:'',float:10000,cards:JSON.parse(JSON.stringify(STARTER)),log:null},load()||{});
@@ -161,22 +171,22 @@ const uniq=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))];
 const fresh=g=>st.cards[g].filter(c=>!usedHere(g,c.id));
 // Kájúẹ̀ cards are either a set of three (qs) or a single question (q, a) from the producer's list.
 const kqs=c=>c.qs||[{q:c.q,a:c.a}];
-const cardById=(g,id)=>{if(g==='k'&&String(id).includes('|')){const parts=id.split('|').map(x=>st.cards.k.find(c=>c.id===x));
+const cardById=(g,id)=>{if(String(id).includes('|')){const parts=id.split('|').map(x=>st.cards[g].find(c=>c.id===x));
 return parts.every(Boolean)?{id,qs:parts.map(c=>({q:c.q,a:c.a}))}:null}return st.cards[g].find(c=>c.id===id)};
-const label=(g,id,lab)=>{const c=cardById(g,id);if(!c)return lab||'(deleted card)';return g==='p'?c.q:kqs(c).map(x=>x.a).join(' · ')};
+const label=(g,id,lab)=>{const c=cardById(g,id);if(!c)return lab||'(deleted card)';return kqs(c).map(x=>g==='p'?x.q:x.a).join(' · ')};
 // Words that would give one question's answer away in another (the quoted word and the answer).
 const words=c=>new Set(norm((c.q.match(/'([^']+)'/)||[])[1]+' '+c.a).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!['the','and','also','called','name'].includes(w)));
-// Deal three single questions for a Kájúẹ̀ play: fresh ones first, never two that give each other away.
-function dealK(not=[]){const singles=st.cards.k.filter(c=>!c.qs&&!not.includes(c.id));
-for(const pool of[singles.filter(c=>!usedHere('k',c.id)),singles]){const pick=[],seen=new Set();
-for(const c of pool.slice().sort(()=>Math.random()-.5)){const w=words(c);if([...w].some(x=>seen.has(x)))continue;pick.push(c);w.forEach(x=>seen.add(x));if(pick.length===3)return pick.map(c=>c.id).join('|')}}
+// Deal three single questions for a play: fresh ones first (topped up with used ones if a city has
+// run out), and for Kájúẹ̀ never two that give each other away.
+function deal(g,not=[]){const singles=st.cards[g].filter(c=>!c.qs&&!not.includes(c.id));if(singles.length<3)return null;
+const mix=a=>a.slice().sort(()=>Math.random()-.5),order=[...mix(singles.filter(c=>!usedHere(g,c.id))),...mix(singles.filter(c=>usedHere(g,c.id)))];
+for(const strict of[g==='k',false]){const pick=[],seen=new Set();
+for(const c of order){const w=strict?words(c):new Set();if([...w].some(x=>seen.has(x)))continue;pick.push(c);w.forEach(x=>seen.add(x));if(pick.length===3)return pick.map(c=>c.id).join('|')}}
 return null}
 const sets=g=>st.cards[g].filter(c=>g==='p'||c.qs);
 const paidMonth=()=>month().reduce((s,l)=>s+(l.paid||0),0);
 const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.opacity=0,2200)};
-const outcome=(g,m)=>{const y=m.filter(x=>x==='y').length,c=m.filter(x=>x==='c').length;
-if(g==='p')return m[0]==='y'?'win':m[0]==='c'?'check':'lose';
-return y>=2?'win':y+c>=2?'check':'lose'};
+const outcome=(g,m)=>{const a=prize(g,m,'y'),b=prize(g,m,'n');return a!==b?'check':a>0?'win':'lose'};
 const OUT={win:'Won',lose:'No win',check:"We'll check"};
 const app=document.getElementById('app');
 
@@ -184,25 +194,26 @@ function home(){
 const m=month(),paid=paidMonth(),left=st.float-paid,pend=m.filter(l=>l.out==='check').length;
 const list=st.log.slice().sort((a,b)=>b.t-a.t).slice(0,30);
 return `<div class="wrap">
-<header><div class="mark">ìrìnkè<b>rindò</b></div><div class="sub">Dánrawò<small>Paríẹ̀ 1K & Kájúẹ̀ 3K · for reporters only</small></div></header>
+<header><div class="mark">ìrìnkè<b>rindò</b></div><div class="sub">Dánrawò<small>Paríẹ̀ & Kájúẹ̀ · ₦1,000 → ₦3,000 · for reporters only</small></div></header>
 <h1>Pick the game the respondent chose</h1>
 <div class="who"><div><label for="rep">Reporter</label><input id="rep" value="${esc(st.rep)}" placeholder="Your name" autocomplete="name"></div>
 <div><label for="city">City</label><input id="city" value="${esc(st.city)}" placeholder="e.g. Ìbàdàn" list="cities" autocomplete="off"><datalist id="cities">${uniq([...CITIES,...st.log.map(l=>l.city)]).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
 <div><label for="loc">Location</label><input id="loc" value="${esc(st.loc)}" placeholder="Market, park, street" list="places" autocomplete="off"><datalist id="places">${uniq(st.log.map(l=>l.loc)).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div></div>
 <div class="games">${['p','k'].map(g=>{const f=fresh(g).length,n=st.cards[g].length;return `<button class="game ${g}" data-go="${g}">
-<span class="prize">${naira(GAME[g].prize)}</span><span class="nm">${GAME[g].name}<span>${GAME[g].prize/1000}K</span></span>
+<span class="prize">up to ${naira(TOP)}</span><span class="nm">${GAME[g].name}</span>
 <span class="gl">${GAME[g].gloss}</span><span class="rl">${GAME[g].rule}</span>
-<span class="fr">${f} of ${n} ${g==='k'&&st.cards.k.some(c=>!c.qs)?'questions':'cards'} fresh in ${here()} this month</span></button>`}).join('')}</div>
+<span class="fr">${f} of ${n} ${g==='p'||st.cards.k.some(c=>!c.qs)?'questions':'cards'} fresh in ${here()} this month</span></button>`}).join('')}</div>
+<p class="ladder"><b>Both games:</b> 1st answer right banks <b>${naira(BANK)}</b>. They can walk away with it, or play on: get 1 of the next 2 right to win <b>${naira(TOP)}</b>. Miss both and they lose the ${naira(BANK)}.</p>
 <div class="float"><div class="frow"><span>Prize float this month</span><span class="fnum">${naira(paid)} paid · <b>${naira(left)}</b> left</span></div>
 <div class="fbar"><i style="width:${Math.min(100,st.float?paid/st.float*100:0)}%"></i></div>
 <div class="frow" style="font-weight:400;font-size:14px;color:var(--mute)"><span>${m.length} plays · ${(w=>w+(w===1?' winner':' winners'))(m.filter(l=>l.out==='win').length)}${pend?` · ${pend} waiting for producer`:''}</span>
 <label style="display:flex;gap:6px;align-items:center;margin:0">Float ₦<input id="float" type="number" inputmode="numeric" min="0" step="500" value="${st.float}" style="width:110px;margin:0;min-height:36px;padding:4px 8px"></label></div></div>
-${left<GAME.k.prize&&left>=0?`<p style="color:var(--redt);font-weight:600;margin:8px 0 0">Float is low: ask the producer for a top-up before offering Kájúẹ̀.</p>`:''}
+${left<TOP&&left>=0?`<p style="color:var(--redt);font-weight:600;margin:8px 0 0">Float is low: ask the producer for a top-up. You need ${naira(TOP)} in hand before every play.</p>`:''}
 <h2>Your plays</h2>${syncLine()}
 ${list.length?`<ul class="plays">${list.map(l=>`<li><span class="tm">${new Date(l.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}<br>${new Date(l.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span>
 <span class="q"><b>${GAME[l.game].name}</b> · ${esc(where(l))}${l.sample?' · sample':''}<small>${esc(label(l.game,l.card,l.lab))}${l.note?' — '+esc(l.note):''}</small></span>
 <span class="tag ${l.out}">${OUT[l.out]}${l.paid?' '+naira(l.paid):''}</span>
-<span class="acts">${l.out==='check'?`<button data-ok="${l.t}">Producer said yes: paid by transfer</button><button data-nok="${l.t}">Producer said no</button>`:''}<button data-del="${l.t}">${ui.del===l.t?'Tap again to delete':'Delete'}</button></span></li>`).join('')}</ul>`:'<p class="empty">No plays yet. Pick a game above when a respondent is ready.</p>'}
+<span class="acts">${l.out==='check'?`<button data-ok="${l.t}">Producer said yes: paid ${naira(prize(l.game,l.marks||[],'y'))} by transfer</button><button data-nok="${l.t}">Producer said no</button>`:''}<button data-del="${l.t}">${ui.del===l.t?'Tap again to delete':'Delete'}</button></span></li>`).join('')}</ul>`:'<p class="empty">No plays yet. Pick a game above when a respondent is ready.</p>'}
 <div class="tools"><button id="cards">Question cards (${st.cards.p.length+st.cards.k.length})</button>${st.log.some(l=>l.sample)?'<button id="clr">Clear sample plays</button>':''}</div>
 <p class="note">Plays are saved on this phone and sent to the producer whenever you have data. Cards are checked by city: a card used anywhere in a city this month shows as used there. Every naira paid must be on camera. Prizes are for adults (18+) only, one play per person per month.</p>
 ${me?`<div class="acct"><span>Signed in as <b>${esc(me.name||me.email)}</b></span>${me.admin?'<a href="/plays">All plays</a><a href="/cards">Cards</a><a href="/admin">Manage reporters</a>':''}<button id="signout">Sign out</button></div>`:''}
@@ -210,36 +221,44 @@ ${me?`<div class="acct"><span>Signed in as <b>${esc(me.name||me.email)}</b></spa
 
 function stage(){
 const p=ui.play,g=p.game,G=GAME[g];
-const head=`<div class="top"><span class="pill ${g}">${G.name} ${G.prize/1000}K · ${naira(G.prize)}</span>${p.step==='q'&&g==='k'?`<span class="steps">${[0,1,2].map(i=>`<i class="${p.marks[i]?p.marks[i]:i===p.i?'on':''}"></i>`).join('')}</span>`:''}<button id="quit">Cancel</button></div>`;
+const won=p.marks[0]==='y'?BANK:0;
+const head=`<div class="top"><span class="pill ${g}">${G.name} · ${naira(BANK)} → ${naira(TOP)}</span>${p.step!=='check'?`<span class="steps">${[0,1,2].map(i=>`<i class="${p.marks[i]?p.marks[i]:i===p.i&&p.step==='q'?'on':''}"></i>`).join('')}</span>`:''}<button id="quit">Cancel</button></div>`;
 if(p.step==='check'){const items=['Consent clip is recorded: "Bẹ́ẹ̀ni, mo gbà"','Respondent is an adult (18+)','Not a friend, relative or repeat face','Has not played Dánrawò this month'];
 return `<div class="wrap">${head}<h1>Before you play</h1><div class="checks">${items.map((t,i)=>`<label><input type="checkbox" data-ck="${i}"${p.ck[i]?' checked':''}>${t}</label>`).join('')}</div>
 <p style="margin:0;color:var(--mute)">Dialect variants count if the meaning is the same. If you're unsure, say "we'll check" and the producer decides from the footage within 48 hours.</p>
 <button class="redb" id="begin" style="min-height:60px;font-size:19px"${p.ck.every(Boolean)?'':' disabled'}>Start ${G.name}</button></div>`}
-if(p.step==='q'){const c=cardById(g,p.card),qa=g==='p'?c:kqs(c)[p.i];const stale=p.card.split('|').some(id=>usedHere(g,id));
+if(p.step==='q'){const c=cardById(g,p.card),qa=kqs(c)[p.i];const stale=p.card.split('|').some(id=>usedHere(g,id));
 return `<div class="wrap">${head}
 ${stale?`<p style="margin:0;color:var(--redt);font-weight:600">Every card has already been used in ${here()} this month. Ask the producer for new cards.</p>`:''}
-<div class="card"><span class="lab">${g==='p'?'Read the first half aloud':'Question '+(p.i+1)+' of 3, read aloud'}</span>
+<div class="card"><span class="lab">Question ${p.i+1} of 3 · ${p.i===0?`for ${naira(BANK)}`:`for ${naira(TOP)}${p.i===2?' · last chance':''}`} · ${g==='p'?'read the first half aloud':'read it aloud'}</span>
 <div class="qq">${esc(qa.q)}</div>
 <div class="flap"><button id="peek" aria-expanded="${p.peek}">${p.peek?'Hide answer':'Show answer (keep it off camera)'}</button>${p.peek?`<div class="ans">${esc(qa.a)}</div>`:''}</div>
 <div class="clock"><div class="ring" id="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--red)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><b id="secs">60</b></div>
-<div class="row"><button class="primary" id="go" style="min-height:56px">Start 60 seconds</button>${p.i===0&&!p.marks.length?`<button id="swap">Use another card</button>`:''}</div></div></div>
+<div class="row"><button class="primary" id="go" style="min-height:56px">Start 60 seconds</button>${p.i===0&&!p.marks.length?`<button id="swap">Use other questions</button>`:''}</div></div></div>
 <div class="marks"><button class="yes" data-m="y">Correct</button><button class="no" data-m="n">Wrong</button><button class="chk" data-m="c">We'll check</button></div></div>`}
-const o=outcome(g,p.marks),y=p.marks.filter(x=>x==='y').length;
-const msg={win:`<div class="big">${naira(G.prize)}</div><p><b>Winner!</b> Pay in cash now, on camera, and film the handover and their reaction.</p>`,
-lose:`<div class="big">No win</div><p>Thank them warmly. A funny wrong answer can still be the best Short. Never mock them.</p>`,
-check:`<div class="big">We'll check</div><p>Tell them the producer will decide from the footage within 48 hours. If they win, they're paid by transfer, so take their contact off camera.</p>`}[o];
-return `<div class="wrap">${head}<div class="result ${o}">${msg}${g==='k'?`<p>${y} of 3 correct</p>`:''}</div>
+if(p.step==='bank'){const sure=p.marks[0]==='y';
+return `<div class="wrap">${head}<div class="result ${sure?'win':'check'}"><div class="big">${naira(BANK)}</div>
+<p><b>${sure?'Banked!':'Banked, if the producer agrees the first answer.'}</b> Ask them, on camera: walk away with ${naira(BANK)}, or play on?</p></div>
+<p style="margin:0">If they play on, they need <b>1 of the next 2</b> right to win <b>${naira(TOP)}</b>. If they miss both, they lose the ${naira(BANK)} and leave with nothing.</p>
+<div class="row"><button class="primary" id="walk" style="min-height:60px">Walk away with ${naira(BANK)}</button><button class="redb" id="playon" style="min-height:60px">Play on for ${naira(TOP)}</button></div>
+<button id="redo">Change the first mark</button></div>`}
+const marks=['2',...p.marks,...(p.walk?['w']:[])],o=outcome(g,marks),amt=prize(g,marks,'y');
+const why=p.walk?`They walked away with ${naira(BANK)}.`:p.marks[0]!=='y'&&p.marks[0]!=='c'?'The first answer was wrong.':p.marks.length===3&&!p.marks.slice(1).some(x=>x==='y'||x==='c')?`They played on and missed both, so they lose the ${naira(BANK)}.`:'';
+const msg={win:`<div class="big">${naira(amt)}</div><p><b>Winner!</b> ${why} Pay ${naira(amt)} in cash now, on camera, and film the handover and their reaction.</p>`,
+lose:`<div class="big">No win</div><p>${why} Thank them warmly. A funny wrong answer can still be the best Short. Never mock them.</p>`,
+check:`<div class="big">We'll check</div><p>If the producer agrees from the footage, they win ${naira(amt)}, paid by transfer within 48 hours. Take their contact off camera.</p>`}[o];
+return `<div class="wrap">${head}<div class="result ${o}">${msg}</div>
 <div><label for="note">Note for the producer (place, who, anything to check)</label><textarea id="note" rows="2">${esc(p.note)}</textarea></div>
-<div class="row"><button class="primary" id="savep" style="min-height:56px">${o==='win'?'Paid on camera: save play':'Save play'}</button><button id="redo">Change last mark</button></div></div>`}
+<div class="row"><button class="primary" id="savep" style="min-height:56px">${o==='win'?`Paid ${naira(amt)} on camera: save play`:'Save play'}</button><button id="redo">Change last mark</button></div></div>`}
 
 function cardsView(){const bank=st.cards.p.some(c=>c.b)||st.cards.k.some(c=>c.b);
 return `<div class="wrap"><div class="top"><h1 style="margin:8px 0">Question cards</h1><button id="back">Done</button></div>
 <p style="margin:0;color:var(--mute)">${bank?'Cards from the producer arrive by themselves when you have data.':'Use only cards from the producer. Have a native speaker check wording and tone marks.'} A ✓ means the card is still fresh in ${here()} this month (no reporter has used it there). A card is picked at random for each play.</p>
 <div style="margin-top:14px"><label for="cq">Find a card</label><input id="cq" type="search" value="${esc(ui.cq||'')}" placeholder="Search questions and answers" autocomplete="off"></div>
-<h2>Paríẹ̀ 1K: proverbs <small style="font-weight:400;color:var(--mute)">${fresh('p').length} of ${st.cards.p.length} fresh</small></h2><div id="plist">${cardList('p')}</div>
-<form class="addform" id="addp"><b>Add a Paríẹ̀ card</b><div><label for="pq">First half (reporter reads)</label><input id="pq" required></div><div><label for="pa">Accepted answer</label><input id="pa" required></div><button class="primary">Add card</button></form>
-<h2>Kájúẹ̀ 3K: sets of three <small style="font-weight:400;color:var(--mute)">${fresh('k').length} of ${st.cards.k.length} fresh</small></h2><div id="klist">${cardList('k')}</div>
-<form class="addform" id="addk"><b>Add a Kájúẹ̀ set</b>${[1,2,3].map(i=>`<div class="row"><div><label for="kq${i}">Question ${i}</label><input id="kq${i}" required></div><div><label for="ka${i}">Answer ${i}</label><input id="ka${i}" required></div></div>`).join('')}<button class="primary">Add set</button></form>
+<h2>Paríẹ̀: proverbs <small style="font-weight:400;color:var(--mute)">${fresh('p').length} of ${st.cards.p.length} fresh</small></h2><div id="plist">${cardList('p')}</div>
+<form class="addform" id="addp"><b>Add a Paríẹ̀ proverb</b><div><label for="pq">First half (reporter reads)</label><input id="pq" required></div><div><label for="pa">Accepted answer</label><input id="pa" required></div><button class="primary">Add card</button></form>
+<h2>Kájúẹ̀: questions <small style="font-weight:400;color:var(--mute)">${fresh('k').length} of ${st.cards.k.length} fresh</small></h2><div id="klist">${cardList('k')}</div>
+<form class="addform" id="addk"><b>Add a Kájúẹ̀ question</b><div><label for="kq">Question (reporter reads)</label><input id="kq" required></div><div><label for="ka">Accepted answer</label><input id="ka" required></div><button class="primary">Add question</button></form>
 ${bank?'':'<div class="tools"><button id="restore">Put back the starter cards</button></div>'}</div>`}
 const SHOW=25;
 function cardList(g){const q=norm(ui.cq||'');const all=st.cards[g].filter(c=>!q||norm(g==='p'?c.q+' '+c.a:kqs(c).map(x=>x.q+' '+x.a).join(' ')).includes(q));
@@ -259,13 +278,13 @@ if(left<=0){r.classList.add('done');s.textContent='0';beep(330,.7);try{navigator
 timer.raf=requestAnimationFrame(tick)};timer={raf:requestAnimationFrame(tick)}}
 
 function render(){stopTimer();app.innerHTML=ui.view==='play'?'<div class="stage">'+stage()+'</div>':ui.view==='cards'?cardsView():home();document.body.style.overflow=ui.view==='play'?'hidden':''}
-// Paríẹ̀: a random fresh card. Kájúẹ̀: three fresh single questions if there are enough, else a fresh set of three.
-function pickCard(g,not=[]){if(g==='k'){const d=dealK(not);if(d&&!d.split('|').some(id=>usedHere('k',id)))return d;
+// Three fresh single questions per play; Kájúẹ̀ can also use a set of three (reporter-added or older cards).
+function pickCard(g,not=[]){const d=deal(g,not);if(g==='k'){if(d&&!d.split('|').some(id=>usedHere('k',id)))return d;
 const fs=sets('k').filter(c=>!usedHere('k',c.id)&&!not.includes(c.id));if(fs.length)return fs[Math.floor(Math.random()*fs.length)].id;
 if(d)return d;const all=sets('k').filter(c=>!not.includes(c.id));return all.length?all[Math.floor(Math.random()*all.length)].id:null}
-const f=fresh('p').filter(c=>!not.includes(c.id)),pool=f.length?f:st.cards.p.filter(c=>!not.includes(c.id));return pool.length?pool[Math.floor(Math.random()*pool.length)].id:null}
+return d}
 function startPlay(g){if(!st.cards[g].length){toast('No cards for this game. Add some first.');return}
-const card=pickCard(g);if(!card){toast('Not enough Kájúẹ̀ questions. Ask the producer for more.');return}ui.play={game:g,step:'check',ck:[0,0,0,0],card,i:0,marks:[],peek:false,note:''};ui.view='play';render();scrollTo(0,0)}
+const card=pickCard(g);if(!card){toast(`Not enough ${GAME[g].name} questions (3 are needed). Ask the producer for more.`);return}ui.play={game:g,step:'check',ck:[0,0,0,0],card,i:0,marks:[],peek:false,note:''};ui.view='play';render();scrollTo(0,0)}
 
 app.addEventListener('input',e=>{const t=e.target;
 if(t.id==='rep'){st.rep=t.value;save()}
@@ -280,14 +299,18 @@ if(t.id==='float'){render();sync()}
 if(t.dataset.ck!=null){ui.play.ck[+t.dataset.ck]=t.checked?1:0;document.getElementById('begin').disabled=!ui.play.ck.every(Boolean)}});
 app.addEventListener('submit',e=>{e.preventDefault();const id='c'+Date.now(),v=x=>document.getElementById(x).value.trim();
 if(e.target.id==='addp'){st.cards.p.push({id,q:v('pq'),a:v('pa')});toast('Paríẹ̀ card added')}
-if(e.target.id==='addk'){st.cards.k.push({id,qs:[1,2,3].map(i=>({q:v('kq'+i),a:v('ka'+i)}))});toast('Kájúẹ̀ set added')}
+if(e.target.id==='addk'){st.cards.k.push({id,q:v('kq'),a:v('ka')});toast('Kájúẹ̀ question added')}
 save();render()});
 app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,p=ui.play;
 if(d.go)return startPlay(d.go);
 if(d.del){const t=+d.del;if(ui.del===t){const x=st.log.find(l=>l.t===t);if(x&&x.id&&!x.sample)st.del.push({id:x.id,u:Date.now()});st.log=st.log.filter(l=>l.t!==t);ui.del=null;save();sync();toast('Play deleted')}else{ui.del=t;setTimeout(()=>{if(ui.del===t){ui.del=null;ui.view==='home'&&render()}},4000)}return render()}
-if(d.ok||d.nok){const l=st.log.find(l=>l.t===+(d.ok||d.nok));if(d.ok){l.out='win';l.paid=GAME[l.game].prize;l.note=(l.note?l.note+' · ':'')+'paid by transfer'}else l.out='lose';if(!l.sample)touch(l);save();sync();return render()}
+if(d.ok||d.nok){const l=st.log.find(l=>l.t===+(d.ok||d.nok));const amt=prize(l.game,l.marks||[],d.ok?'y':'n');l.out=amt>0?'win':'lose';l.paid=amt;if(d.ok&&amt)l.note=(l.note?l.note+' · ':'')+'paid by transfer';if(!l.sample)touch(l);save();sync();return render()}
 if(d.rm){const[g,id]=d.rm.split(':');st.cards[g]=st.cards[g].filter(c=>c.id!==id);save();return render()}
-if(d.m){p.marks[p.i]=d.m;if(p.game==='k'&&p.i<2){p.i++;p.peek=false}else p.step='result';return render()}
+if(d.m){p.marks[p.i]=d.m;p.peek=false;
+if(p.i===0)p.step=d.m==='n'?'result':'bank';      // wrong: ends; right/check: walk away or play on
+else if(p.i===1&&d.m!=='y')p.i=2;                    // Q2 missed (or to check): last chance
+else p.step='result';
+return render()}
 switch(b.id){
 case'signout':b.disabled=true;try{await fetch('/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(err){}location.replace('/signin');break;
 case'cards':ui.view='cards';render();scrollTo(0,0);break;
@@ -299,8 +322,15 @@ case'begin':p.step='q';render();break;
 case'peek':{p.peek=!p.peek;const c=cardById(p.game,p.card),qa=p.game==='p'?c:kqs(c)[p.i];b.setAttribute('aria-expanded',p.peek);b.textContent=p.peek?'Hide answer':'Show answer (keep it off camera)';const old=b.nextElementSibling;if(old)old.remove();if(p.peek){const a=document.createElement('div');a.className='ans';a.textContent=qa.a;b.after(a)}}break;
 case'go':startTimer();break;
 case'swap':{const n=pickCard(p.game,p.card.split('|'))||pickCard(p.game);if(n)p.card=n;p.peek=false;render()}break;
-case'redo':p.marks.pop();p.step='q';p.i=p.marks.length;p.peek=false;render();break;
-case'savep':{const o=outcome(p.game,p.marks),t=Date.now();st.log.push({id:rid(),t,u:t,s:0,rep:st.rep.trim(),lab:label(p.game,p.card),city:st.city.trim(),loc:st.loc.trim(),game:p.game,card:p.card,marks:p.marks,out:o,paid:o==='win'?GAME[p.game].prize:0,note:p.note.trim()});save();sync();ui.play=null;ui.view='home';render();scrollTo(0,0);toast(o==='win'?'Saved. Well done!':'Play saved')}break}});
+case'redo':if(p.walk){p.walk=false;p.step='bank'}           // undo "walk away"
+else{p.i=p.marks.length-1;p.marks.pop();p.step='q'}             // undo the last Correct/Wrong/Check
+p.peek=false;render();break;
+case'walk':p.walk=true;p.step='result';render();break;
+case'playon':p.i=1;p.step='q';render();break;
+case'savep':{const marks=['2',...p.marks,...(p.walk?['w']:[])],o=outcome(p.game,marks),t=Date.now();
+// Only the questions actually asked count as used; the rest stay fresh for another play.
+const card=p.card.includes('|')?p.card.split('|').slice(0,p.marks.length).join('|'):p.card;
+st.log.push({id:rid(),t,u:t,s:0,rep:st.rep.trim(),lab:label(p.game,card),city:st.city.trim(),loc:st.loc.trim(),game:p.game,card,marks,out:o,paid:o==='win'?prize(p.game,marks,'y'):0,note:p.note.trim()});save();sync();ui.play=null;ui.view='home';render();scrollTo(0,0);toast(o==='win'?'Saved. Well done!':'Play saved')}break}});
 
 // ---- sending plays to the producer (works offline: tries again when there's data) ----
 const unsent=()=>st.log.filter(l=>!l.sample&&l.id&&!l.s).length+st.del.length;
