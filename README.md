@@ -32,7 +32,8 @@ lib/                 the server code (same layout as Kíláàsì)
   plays.js           plays sent from phones; All plays page; deciding "We'll check"
   cards.js           producer's question cards, sent to every phone
 cards/
-  danrawo-cards.csv         the reviewed card list (upload at /cards)
+  danrawo-cards.csv         the reviewed card list (built in; later changes: upload at /cards)
+  build_seed.mjs            rebuilds lib/seed-cards.js from danrawo-cards.csv
   danrawo-cards-draft.csv   Claude's original drafts, kept for picking more cards later
   build_drafts.py           rebuilds the drafts sheet
   email.js           sign-in emails (via Resend)
@@ -101,7 +102,7 @@ The app never stores the quiz on the phone (it holds the answers): it needs data
 - **New reporter**: `/admin` → add them → Copy WhatsApp invite.
 - **A reporter leaves or loses their phone**: `/admin` → **Deactivate**. They're signed out of every phone at once. **Reactivate** lets them back in.
 - **Plays**: `/plays` (or **All plays** at the bottom of the quiz). Decide any **We'll check** plays after watching the footage; download the month as a spreadsheet for the accounts.
-- **Quiz cards**: the master list is `cards/danrawo-cards.csv`, with the columns **Game** (Paríẹ̀ or Kájúẹ̀), **Question** and **Answer**, one question per row, checked by a native speaker. To change cards, edit the list, save it as CSV UTF-8 and upload the whole file at **`/cards`**: changed cards update, new ones are added, and (with "This file is the full card list" ticked) deleted ones are taken out of every phone. Each Paríẹ̀ play gets a random fresh proverb; each Kájúẹ̀ play is dealt 3 random fresh questions, never two that give each other away. "Fresh" means no reporter has used it in that city this month.
+- **Quiz cards**: the master list is `cards/danrawo-cards.csv`, with the columns **Game** (Paríẹ̀ or Kájúẹ̀), **Question** and **Answer**, one question per row, checked by a native speaker. It is built into the app (`lib/seed-cards.js`): the first time the app runs against a database with no cards, it makes the cards table and loads this list by itself, so no SQL or upload is needed. It never reloads into a database that already has cards. To change cards later, edit the list, save it as CSV UTF-8 and upload the whole file at **`/cards`**: changed cards update, new ones are added, and (with "This file is the full card list" ticked) deleted ones are taken out of every phone. Each Paríẹ̀ play gets a random fresh proverb; each Kájúẹ̀ play is dealt 3 random fresh questions, never two that give each other away. "Fresh" means no reporter has used it in that city this month.
 
 ## Local testing
 
