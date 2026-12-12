@@ -230,7 +230,7 @@ function stage(){
 const p=ui.play,g=p.game,G=GAME[g];
 const won=p.marks[0]==='y'?BANK:0;
 const head=`<div class="top"><span class="pill ${g}">${G.name} · ${G.one?naira(FAK):naira(BANK)+' → '+naira(TOP)}</span>${p.step!=='check'&&!G.one?`<span class="steps">${[0,1,2].map(i=>`<i class="${p.marks[i]?p.marks[i]:i===p.i&&p.step==='q'?'on':''}"></i>`).join('')}</span>`:''}<button id="quit">Cancel</button></div>`;
-if(p.step==='check'){const items=['Consent clip is recorded: "Bẹ́ẹ̀ni, mo gbà"','Respondent is an adult (18+)','Not a friend, relative or repeat face','Has not played Dánrawò before'];
+if(p.step==='check'){const items=['Consent clip is recorded: "Bẹ́ẹ̀ni, mo gbà"','Respondent is an adult (18+)','Not a friend, relative or repeat face'];
 return `<div class="wrap">${head}<h1>Before you play</h1><div class="checks">${items.map((t,i)=>`<label><input type="checkbox" data-ck="${i}"${p.ck[i]?' checked':''}>${t}</label>`).join('')}</div>
 <p style="margin:0;color:var(--mute)">Dialect variants count if the meaning is the same. If you're unsure, say "we'll check" and the producer decides from the footage within 48 hours.</p>
 <button class="redb" id="begin" style="min-height:60px;font-size:19px"${p.ck.every(Boolean)?'':' disabled'}>Start ${G.name}</button></div>`}
@@ -295,7 +295,7 @@ const fs=sets('k').filter(c=>!usedHere('k',c.id)&&!not.includes(c.id));if(fs.len
 if(d)return d;const all=sets('k').filter(c=>!not.includes(c.id));return all.length?all[Math.floor(Math.random()*all.length)].id:null}
 return d}
 function startPlay(g){if(!st.cards[g].length){toast(`No ${GAME[g].name} questions yet. Ask the producer for some.`);return}
-const card=pickCard(g);if(!card){toast(GAME[g].one?`No ${GAME[g].name} questions yet. Ask the producer for some.`:`Not enough ${GAME[g].name} questions (3 are needed). Ask the producer for more.`);return}ui.play={game:g,step:'check',ck:[0,0,0,0],card,i:0,marks:[],peek:false,note:''};ui.view='play';render();scrollTo(0,0)}
+const card=pickCard(g);if(!card){toast(GAME[g].one?`No ${GAME[g].name} questions yet. Ask the producer for some.`:`Not enough ${GAME[g].name} questions (3 are needed). Ask the producer for more.`);return}ui.play={game:g,step:'check',ck:[0,0,0],card,i:0,marks:[],peek:false,note:''};ui.view='play';render();scrollTo(0,0)}
 
 app.addEventListener('input',e=>{const t=e.target;
 if(t.id==='rep'){st.rep=t.value;save()}
