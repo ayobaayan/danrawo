@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS plays (
   t           INTEGER NOT NULL,          -- when it was played (ms since 1970)
   city        TEXT NOT NULL DEFAULT '',
   loc         TEXT NOT NULL DEFAULT '',
-  game        TEXT NOT NULL CHECK (game IN ('p','k')),
+  game        TEXT NOT NULL,                 -- 'p' Paríẹ̀, 'k' Kájúẹ̀, 'f' Fakọyọ
   card        TEXT NOT NULL DEFAULT '',
   card_label  TEXT NOT NULL DEFAULT '',
   marks       TEXT NOT NULL DEFAULT '',
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS reporter_floats (
 -- (Added after the plays tables: if the database already exists, run just this part.)
 CREATE TABLE IF NOT EXISTS cards (
   id          TEXT PRIMARY KEY,          -- e.g. P001, K001 (from the spreadsheet)
-  game        TEXT NOT NULL CHECK (game IN ('p','k')),
+  game        TEXT NOT NULL,                 -- 'p' Paríẹ̀, 'k' Kájúẹ̀, 'f' Fakọyọ
   q1 TEXT NOT NULL, a1 TEXT NOT NULL,    -- Paríẹ̀ uses only q1/a1
   q2 TEXT NOT NULL DEFAULT '', a2 TEXT NOT NULL DEFAULT '',
   q3 TEXT NOT NULL DEFAULT '', a3 TEXT NOT NULL DEFAULT '',

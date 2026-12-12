@@ -67,7 +67,7 @@ li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;paddi
   <div><label for="month">Month</label><select id="month"></select></div>
   <div><label for="rep">Reporter</label><select id="rep"><option value="">Everyone</option></select></div>
   <div><label for="city">City</label><select id="city"><option value="">All cities</option></select></div>
-  <div><label for="game">Game</label><select id="game"><option value="">Both games</option><option value="p">Paríẹ̀</option><option value="k">Kájúẹ̀</option></select></div>
+  <div><label for="game">Game</label><select id="game"><option value="">All games</option><option value="p">Paríẹ̀</option><option value="k">Kájúẹ̀</option><option value="f">Fakọyọ</option></select></div>
   <div><label for="out">Result</label><select id="out"><option value="">All results</option><option value="win">Won</option><option value="lose">No win</option><option value="check">We'll check</option></select></div>
 </div>
 <p class="err" id="e" role="alert"></p>
@@ -83,7 +83,7 @@ const TZ = { timeZone: "Africa/Lagos" };
 const day = (t) => new Date(t).toLocaleDateString("en-GB", { ...TZ, day: "numeric", month: "short" });
 const time = (t) => new Date(t).toLocaleTimeString("en-GB", { ...TZ, hour: "2-digit", minute: "2-digit" });
 const monthName = (m) => new Date(m + "-15T12:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "numeric" });
-const GAME = { p: "Paríẹ̀", k: "Kájúẹ̀" };
+const GAME = { p: "Paríẹ̀", k: "Kájúẹ̀", f: "Fakọyọ" };
 const OUT = { win: "Won", lose: "No win", check: "We'll check" };
 const where = (p) => [p.loc, p.city].filter(Boolean).join(", ");
 let data = null;
@@ -133,7 +133,7 @@ function draw() {
 
   $("v").innerHTML = `
   <div class="stats">
-    <div class="stat"><b>${list.length}</b><span>plays (Paríẹ̀ ${list.filter((p) => p.game === "p").length}, Kájúẹ̀ ${list.filter((p) => p.game === "k").length})</span></div>
+    <div class="stat"><b>${list.length}</b><span>plays (Paríẹ̀ ${list.filter((p) => p.game === "p").length}, Kájúẹ̀ ${list.filter((p) => p.game === "k").length}, Fakọyọ ${list.filter((p) => p.game === "f").length})</span></div>
     <div class="stat"><b>${wins}</b><span>${wins === 1 ? "winner" : "winners"}</span></div>
     <div class="stat"><b>${naira(sum(list, "paid"))}</b><span>paid in prizes</span></div>
     <div class="stat ${waiting.length ? "alert" : ""}"><b>${waiting.length}</b><span>waiting for you to decide</span></div>

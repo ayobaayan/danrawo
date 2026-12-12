@@ -54,8 +54,8 @@ input[type=search],select{display:block;width:100%;margin-top:4px;font-size:16px
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .adds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
 .adds form{display:grid;gap:8px;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
-.adds input{display:block;width:100%;margin-top:4px;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
-.edit{display:grid;gap:8px;grid-column:2/-1}.edit input{display:block;width:100%;margin-top:4px;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+.adds input,.adds textarea{display:block;width:100%;margin-top:4px;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+.edit{display:grid;gap:8px;grid-column:2/-1}.edit input,.edit textarea{display:block;width:100%;margin-top:4px;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
 .edit .row{display:flex;gap:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;transition:opacity .3s;white-space:nowrap}
 @media(max-width:600px){.filters{grid-template-columns:1fr 1fr}.filters .s{grid-column:1/-1}}
@@ -72,7 +72,7 @@ input[type=search],select{display:block;width:100%;margin-top:4px;font-size:16px
 <div class="box">
   <b>Add or update cards from the spreadsheet</b>
   <ol>
-    <li>Keep the cards in a spreadsheet with the columns <b>Game</b> (Paríẹ̀ or Kájúẹ̀), <b>Question</b> and <b>Answer</b>, one question per row, checked by a native speaker. Kájúẹ̀ questions are dealt three at a time on the phone.</li>
+    <li>Keep the cards in a spreadsheet with the columns <b>Game</b> (Paríẹ̀, Kájúẹ̀ or Fakọyọ), <b>Question</b> and <b>Answer</b>, one question per row, checked by a native speaker. Kájúẹ̀ questions are dealt three at a time on the phone.</li>
     <li>Save it as <b>CSV UTF-8</b> (Excel: File → Save As → CSV UTF-8. Google Sheets: File → Download → CSV).</li>
     <li>Choose the file here. The file can hold just your new questions: they are added, and nothing already here is taken out. A question already here with a changed answer gets the new answer. To stop using a question, find it in the list below and press <b>Take out of use</b>. (The older sheet with Card ID and Checked columns also works: only rows marked <b>yes</b> load.)</li>
   </ol>
@@ -91,6 +91,10 @@ input[type=search],select{display:block;width:100%;margin-top:4px;font-size:16px
       <div><label class="l" for="kq">Question (reporter reads)</label><input id="kq" required autocomplete="off"></div>
       <div><label class="l" for="ka">Accepted answer</label><input id="ka" required autocomplete="off"></div>
       <button class="primary">Add question</button></form>
+    <form id="addf"><b>Add a Fakọyọ question</b>
+      <div><label class="l" for="fq">Question (reporter reads)</label><input id="fq" required autocomplete="off"></div>
+      <div><label class="l" for="fa">Accepted answer (write everything that counts, e.g. all the names)</label><textarea id="fa" rows="3" required></textarea></div>
+      <button class="primary">Add question</button></form>
   </div>
 </div>
 <p class="err" id="e" role="alert"></p>
@@ -98,7 +102,7 @@ input[type=search],select{display:block;width:100%;margin-top:4px;font-size:16px
 <h2>Cards in use</h2>
 <div class="filters">
   <div class="s"><label class="l" for="q">Search</label><input type="search" id="q" placeholder="Words in a question or answer, or a Card ID" autocomplete="off"></div>
-  <div><label class="l" for="g">Game</label><select id="g"><option value="">Both games</option><option value="p">Paríẹ̀</option><option value="k">Kájúẹ̀</option></select></div>
+  <div><label class="l" for="g">Game</label><select id="g"><option value="">All games</option><option value="p">Paríẹ̀</option><option value="k">Kájúẹ̀</option><option value="f">Fakọyọ</option></select></div>
   <div><label class="l" for="st">Show</label><select id="st"><option value="1">In use</option><option value="0">Taken out</option><option value="">All</option></select></div>
 </div>
 <div id="list"><p class="empty">Loading…</p></div>
@@ -110,7 +114,8 @@ input[type=search],select{display:block;width:100%;margin-top:4px;font-size:16px
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const norm = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
-const GAME = { p: "Paríẹ̀", k: "Kájúẹ̀" };
+const GAME = { p: "Paríẹ̀", k: "Kájúẹ̀", f: "Fakọyọ" };
+const PREFIX = { p: "P-", k: "K-", f: "F-" };
 const SHOW = 60;
 let cards = [], pending = null, editing = null;
 function toast(m) { const t = $("toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.opacity = 0), 2400); }
@@ -130,6 +135,7 @@ function draw() {
   const on = cards.filter((c) => c.active);
   $("stats").innerHTML = `<div class="stat"><b>${on.filter((c) => c.game === "p").length}</b><span>Paríẹ̀ cards in use</span></div>
   <div class="stat"><b>${on.filter((c) => c.game === "k").length}</b><span>Kájúẹ̀ ${on.some((c) => c.game === "k" && !c.q2) ? "questions" : "sets"} in use</span></div>
+  <div class="stat"><b>${on.filter((c) => c.game === "f").length}</b><span>Fakọyọ questions in use</span></div>
   <div class="stat"><b>${cards.length - on.length}</b><span>taken out of use</span></div>`;
   const q = norm($("q").value), g = $("g").value, st = $("st").value;
   const all = cards.filter((c) => (!g || c.game === g) && (st === "" || String(c.active) === st) &&
@@ -138,9 +144,9 @@ function draw() {
   $("list").innerHTML = all.length ? `<ul>${list.map((c) => `<li class="${c.active ? "" : "off"}"><span class="id">${esc(c.id)}</span>
     ${editing === c.id ? `<form class="q edit" id="editf" data-id="${esc(c.id)}">
       <div><label class="l" for="eq">${c.game === "p" ? "First half (reporter reads)" : "Question (reporter reads)"}</label><input id="eq" value="${esc(c.q1)}" required autocomplete="off"></div>
-      <div><label class="l" for="ea">Accepted answer</label><input id="ea" value="${esc(c.a1)}" required autocomplete="off"></div>
+      <div><label class="l" for="ea">Accepted answer</label>${c.game === "f" ? `<textarea id="ea" rows="3" required>${esc(c.a1)}</textarea>` : `<input id="ea" value="${esc(c.a1)}" required autocomplete="off">`}</div>
       <div class="row"><button class="primary">Save</button><button type="button" id="noedit">Cancel</button></div></form>`
-    : `<span class="q">${c.game === "p" ? `<b>${esc(c.q1)}</b> <small>${esc(c.a1)}</small>` : [1, 2, 3].filter((i) => c["q" + i]).map((i) => `<b>${esc(c["q" + i])}</b> <small>(${esc(c["a" + i])})</small>`).join("<br>")}</span>
+    : `<span class="q">${c.game !== "k" ? `<b>${esc(c.q1)}</b> <small>${esc(c.a1)}</small>` : [1, 2, 3].filter((i) => c["q" + i]).map((i) => `<b>${esc(c["q" + i])}</b> <small>(${esc(c["a" + i])})</small>`).join("<br>")}</span>
     <span class="tag ${c.game}">${GAME[c.game]}</span>`}
     <span class="acts">${editing === c.id ? "" : `${c.q2 ? "" : `<button data-edit="${esc(c.id)}">Edit</button>`}${c.active ? `<button data-off="${esc(c.id)}">Take out of use</button>` : `<button data-on="${esc(c.id)}">Put back in use</button>`}`}</span></li>`).join("")}</ul>
     ${all.length > SHOW ? `<p class="empty">Showing ${SHOW} of ${all.length}. Search to find others.</p>` : ""}`
@@ -186,16 +192,16 @@ async function readSheet(text) {
     const v = (i) => (i >= 0 && r[i] != null ? NFC(r[i]) : "");
     const line = n + 2;
     if (!all && !YES.has(norm(v(C.checked)))) { skipped.push(line); continue; }
-    const g = norm(v(C.game)).startsWith("p") ? "p" : norm(v(C.game)).startsWith("k") ? "k" : "";
+    const g = { p: "p", k: "k", f: "f" }[norm(v(C.game))[0]] || "";
     const card = { id: v(C.id).replace(/\s+/g, "-"), game: g };
     [1, 2, 3].forEach((i) => { card["q" + i] = v(C.q[i - 1]); card["a" + i] = v(C.a[i - 1]); });
-    const single = g === "p" || !(card.q2 || card.a2 || card.q3 || card.a3);
+    const single = g !== "k" || !(card.q2 || card.a2 || card.q3 || card.a3);
     const need = single ? ["q1", "a1"] : ["q1", "a1", "q2", "a2", "q3", "a3"];
-    if (!g) { problems.push(`row ${line}: Game should be Paríẹ̀ or Kájúẹ̀`); continue; }
+    if (!g) { problems.push(`row ${line}: Game should be Paríẹ̀, Kájúẹ̀ or Fakọyọ`); continue; }
     const miss = need.filter((k) => !card[k]);
     if (miss.length) { problems.push(`row ${line}: ${miss.map((k) => (k[0] === "q" ? "Question " : "Answer ") + (C.q[1] < 0 ? "" : k[1])).join(", ")} empty`); continue; }
     // No Card ID: make one from the question, so uploading the same list again updates rather than duplicates.
-    if (!card.id) card.id = await hashId(g === "p" ? "P-" : "K-", card.q1 + (single ? "" : "|" + card.q2 + "|" + card.q3));
+    if (!card.id) card.id = await hashId(PREFIX[g], card.q1 + (single ? "" : "|" + card.q2 + "|" + card.q3));
     if (!/^[\w-]{1,40}$/.test(card.id)) { problems.push(`row ${line}: Card ID "${card.id}" should be letters and numbers only`); continue; }
     if (out.some((c) => c.id === card.id)) { problems.push(`row ${line}: the same ${C.id < 0 ? "question appears" : "Card ID is used"} twice`); continue; }
     out.push(card);
@@ -212,7 +218,7 @@ $("file").addEventListener("change", async (e) => {
   const n = (g) => res.cards.filter((c) => c.game === g).length;
   const isNew = res.cards.filter((c) => !cards.some((x) => x.id === c.id)).length;
   $("preview").innerHTML = `<div class="preview">
-    <p><b>${esc(file.name)}</b>: ${res.cards.length ? `ready to load <b>${n("p")} Paríẹ̀</b> and <b>${n("k")} Kájúẹ̀</b> ${res.cards.some((c) => c.game === "k" && !c.q2) ? "questions" : "cards"}${res.skipped.length ? " marked yes" : ""}.<br>${isNew ? `<b>${isNew} new</b> ${isNew === 1 ? "question" : "questions"} will be added.` : "No new questions in this file."}${res.cards.length - isNew ? ` ${res.cards.length - isNew} ${res.cards.length - isNew === 1 ? "is" : "are"} already here: any changed answers will be updated.` : ""} Nothing already here is taken out.` : "no rows are marked yes in the Checked column."}</p>
+    <p><b>${esc(file.name)}</b>: ${res.cards.length ? `ready to load ${((a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0]))(["p", "k", "f"].filter((g) => n(g)).map((g) => `<b>${n(g)} ${GAME[g]}</b>`))} ${res.cards.some((c) => c.game !== "p" && !c.q2) ? "questions" : "cards"}${res.skipped.length ? " marked yes" : ""}.<br>${isNew ? `<b>${isNew} new</b> ${isNew === 1 ? "question" : "questions"} will be added.` : "No new questions in this file."}${res.cards.length - isNew ? ` ${res.cards.length - isNew} ${res.cards.length - isNew === 1 ? "is" : "are"} already here: any changed answers will be updated.` : ""} Nothing already here is taken out.` : "no rows are marked yes in the Checked column."}</p>
     ${res.skipped.length ? `<p>${res.skipped.length} rows not marked yes in Checked will be left out.</p>` : ""}
     ${res.problems.length ? `<p class="warn">${res.problems.length} checked ${res.problems.length === 1 ? "row has a problem and" : "rows have problems and"} won't load:</p><p class="warn" style="font-weight:400">${res.problems.slice(0, 8).map(esc).join("<br>")}${res.problems.length > 8 ? "<br>…" : ""}</p>` : ""}
     ${res.cards.length ? `<button class="primary" id="go">Load ${res.cards.length} cards</button> <button id="cancel">Cancel</button>` : ""}</div>`;
@@ -242,7 +248,7 @@ document.addEventListener("submit", async (e) => {
     toast({ same: "No changes", updated: "Saved: every phone gets it next time it has data ✓", reworded: "Saved as a reworded question: every phone gets it ✓" }[r.status] || "Saved ✓");
     return load();
   }
-  const f = e.target, g = f.id === "addp" ? "p" : f.id === "addk" ? "k" : "";
+  const f = e.target, g = { addp: "p", addk: "k", addf: "f" }[f.id] || "";
   if (!g) return;
   e.preventDefault();
   const b = f.querySelector("button"); b.disabled = true; $("e").textContent = "";
