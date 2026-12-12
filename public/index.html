@@ -358,6 +358,7 @@ function syncLine(){if(!me)return'';const n=unsent();
 return `<p class="sync ${n?'wait':''}">${n?`${n} ${n===1?'change':'changes'} waiting to send. ${navigator.onLine?'Sending…':'They\'ll go when you have data.'}`:'✓ All plays sent to the producer'}</p>`}
 // Cards from the producer (id "b-…"): add or update them, drop ones taken out of use.
 // Once the producer's cards arrive for a game, the starter examples for it go.
+// cardsAll: the server sent the whole list (questions were deleted), so old ones go first.
 function mergeCards(list){for(const c of list){const g=c.game;if(!st.cards[g])continue;const i=st.cards[g].findIndex(x=>x.id===c.id);
 if(!c.active){if(i>=0)st.cards[g].splice(i,1);continue}
 const card=g==='p'||!c.qs?{id:c.id,q:c.q,a:c.a,b:1}:{id:c.id,qs:c.qs,b:1};if(i>=0)st.cards[g][i]=card;else st.cards[g].push(card)}
@@ -376,7 +377,7 @@ for(const sp of j.plays){const i=st.log.findIndex(l=>l.id===sp.id),loc=st.log[i]
 if(loc&&!loc.s&&loc.u>sp.u)continue; // a newer change here is still to be sent
 if(sp.deleted){if(i>=0)st.log.splice(i,1);continue}
 const{deleted,...rest}=sp;if(loc)Object.assign(loc,rest,{s:1});else if(!st.del.some(d=>d.id===sp.id))st.log.push({...rest,s:1})}
-st.used=j.used||[];st.since=Math.max(0,j.now-5000);if(j.cards){mergeCards(j.cards);st.cardsSince=Math.max(0,j.now-5000)}save();
+st.used=j.used||[];st.since=Math.max(0,j.now-5000);if(j.cards){if(j.cardsAll)for(const g of GAMES)st.cards[g]=st.cards[g].filter(c=>!c.b);mergeCards(j.cards);st.cardsSince=Math.max(0,j.now-5000)}save();
 if(ui.view==='home'&&!document.querySelector('input:focus,textarea:focus'))render();else{const x=document.querySelector('.sync');if(x)x.outerHTML=syncLine()}
 if(unsent()&&(dirty.length===200||dels.length===200))again=true}
 catch(e){const x=document.querySelector('.sync');if(x)x.outerHTML=syncLine()}
